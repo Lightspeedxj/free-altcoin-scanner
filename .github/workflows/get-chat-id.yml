@@ -1,0 +1,32 @@
+
+name: Get Telegram Chat ID
+
+on:
+  workflow_dispatch:
+
+jobs:
+  find-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find chat ID
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          import requests
+
+          token = os.environ["BOT_TOKEN"]
+          url = f"https://api.telegram.org/bot{token}/getUpdates"
+
+          r = requests.get(url, timeout=20)
+          print("HTTP:", r.status_code)
+          data = r.json()
+
+          if not data.get("ok"):
+              print("Telegram error:", data)
+          else:
+              for item in data.get("result", []):
+                  chat = item["message"]["chat"]
+                  print("YOUR CHAT ID:", chat["id"])
+          PY
