@@ -12,40 +12,16 @@ EXCHANGES = ["binance", "bybit", "okx", "bitget", "kucoin"]
 TIMEFRAMES = ["15m", "1h"]
 MIN_SCORE = 8
 
-def telegram(message):
+def send_telegram(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    requests.post(url, data={
-        "chat_id": CHAT_ID,
-        "text": message
-    }, timeout=20)
+    response = requests.post(
+        url,
+        data={"chat_id": CHAT_ID, "text": message},
+        timeout=20
+    )
+    response.raise_for_status()
 
-def get_market_caps():
-    caps = {}
-    try:
-        for start in [0, 1000, 2000]:
-            url = "https://api.coinpaprika.com/v1/tickers"
-            r = requests.get(url, params={
-                "quotes": "USD",
-                "limit": 1000,
-                "start": start
-            }, timeout=30)
-            r.raise_for_status()
-            for coin in r.json():
-                symbol = coin.get("symbol", "").upper()
-                market_cap = coin.get("quotes", {}).get("USD", {}).get("market_cap")
-                if symbol and market_cap:
-                    caps.setdefault(symbol, []).append(market_cap)
-    except Exception as e:
-        print("Market cap error:", e)
-
-    # Ambiguous symbols are excluded.
-    return {
-        symbol: values[0]
-        for symbol, values in caps.items()
-        if len(values) == 1
-    }
-
-def score_signal(df):
+def get_signal(df):
     close = df["close"]
     volume = df["volume"]
 
@@ -59,71 +35,66 @@ def score_signal(df):
     rsi = 100 - (100 / (1 + rs))
 
     macd = close.ewm(span=12).mean() - close.ewm(span=26).mean()
-    signal_line = macd.ewm(span=9).mean()
+    macd_signal = macd.ewm(span=9).mean()
+    avg_volume = volume.rolling(20).mean()
 
-    last = len(df) - 1
-    score_long = 0
-    score_short = 0
+    i = len(df) - 2
 
-    if close.iloc[last] > ema20.iloc[last]:
-        score_long += 2
-    if ema20.iloc[last] > ema50.iloc[last]:
-        score_long += 2
-    if macd.iloc[last] > signal_line.iloc[last]:
-        score_long += 2
-    if 50 < rsi.iloc[last] < 70:
-        score_long += 2
-    if volume.iloc[last] > volume.rolling(20).mean().iloc[last]:
-        score_long += 2
+    long_score = 0
+    short_score = 0
 
-    if close.iloc[last] < ema20.iloc[last]:
-        score_short += 2
-    if ema20.iloc[last] < ema50.iloc[last]:
-        score_short += 2
-    if macd.iloc[last] < signal_line.iloc[last]:
-        score_short += 2
-    if 30 < rsi.iloc[last] < 50:
-        score_short += 2
-    if volume.iloc[last] > volume.rolling(20).mean().iloc[last]:
-        score_short += 2
+    if close.iloc[i] > ema20.iloc[i]:
+        long_score += 2
+    if ema20.iloc[i] > ema50.iloc[i]:
+        long_score += 2
+    if macd.iloc[i] > macd_signal.iloc[i]:
+        long_score += 2
+    if 50 < rsi.iloc[i] < 70:
+        long_score += 2
+    if volume.iloc[i] > avg_volume.iloc[i]:
+        long_score += 2
 
-    if score_long >= MIN_SCORE:
-        return "LONG", score_long
-    if score_short >= MIN_SCORE:
-        return "SHORT", score_short
+    if close.iloc[i] < ema20.iloc[i]:
+        short_score += 2
+    if ema20.iloc[i] < ema50.iloc[i]:
+        short_score += 2
+    if macd.iloc[i] < macd_signal.iloc[i]:
+        short_score += 2
+    if 30 < rsi.iloc[i] < 50:
+        short_score += 2
+    if volume.iloc[i] > avg_volume.iloc[i]:
+        short_score += 2
+
+    if long_score >= MIN_SCORE:
+        return "LONG", long_score
+    if short_score >= MIN_SCORE:
+        return "SHORT", short_score
+
     return None, 0
 
 def scan():
-    caps = get_market_caps()
-    seen = set()
+    sent = set()
 
-    for exchange_name in EXCHANGES:
+    for name in EXCHANGES:
         try:
-            exchange_class = getattr(ccxt, exchange_name)
+            exchange_class = getattr(ccxt, name)
             exchange = exchange_class({"enableRateLimit": True})
             markets = exchange.load_markets()
 
             for symbol, market in markets.items():
                 if not market.get("active", True):
                     continue
-                if not market.get("spot") and not market.get("swap"):
+                if not (market.get("spot") or market.get("swap")):
                     continue
-                if not symbol.endswith("/USDT"):
-                    continue
-
-                base = symbol.split("/")[0].upper()
-                if base not in caps or caps[base] >= 100_000_000:
+                if market.get("quote") != "USDT":
                     continue
 
                 for timeframe in TIMEFRAMES:
                     try:
-                        key = (exchange_name, symbol, timeframe)
-                        if key in seen:
-                            continue
-
                         candles = exchange.fetch_ohlcv(
                             symbol, timeframe, limit=100
                         )
+
                         if len(candles) < 60:
                             continue
 
@@ -132,61 +103,62 @@ def scan():
                             "low", "close", "volume"
                         ])
 
-                        side, score = score_signal(df)
-                        if not side:
+                        side, score = get_signal(df)
+                        if side is None:
                             continue
 
-                        price = float(df["close"].iloc[-1])
-                        atr = (
-                            (df["high"] - df["low"])
-                            .rolling(14).mean().iloc[-1]
-                        )
-                        if not atr or pd.isna(atr):
+                        key = (name, symbol, timeframe, side)
+                        if key in sent:
                             continue
 
-                        risk = float(atr) * 1.5
+                        i = len(df) - 2
+                        entry = float(df["close"].iloc[i])
+
+                        previous = df.iloc[i-13:i+1]
+                        ranges = pd.concat([
+                            previous["high"] - previous["low"],
+                            (previous["high"] - previous["close"].shift()).abs(),
+                            (previous["low"] - previous["close"].shift()).abs()
+                        ], axis=1).max(axis=1)
+
+                        atr = float(ranges.mean())
+                        if atr <= 0:
+                            continue
+
+                        risk = atr * 1.5
+
                         if side == "LONG":
-                            sl = price - risk
-                            targets = [
-                                price + risk,
-                                price + 2 * risk,
-                                price + 3 * risk,
-                                price + 4 * risk
-                            ]
+                            sl = entry - risk
+                            targets = [entry + risk * n for n in range(1, 5)]
                         else:
-                            sl = price + risk
-                            targets = [
-                                price - risk,
-                                price - 2 * risk,
-                                price - 3 * risk,
-                                price - 4 * risk
-                            ]
+                            sl = entry + risk
+                            targets = [entry - risk * n for n in range(1, 5)]
 
                         message = (
                             f"🚨 {side} SIGNAL\n"
                             f"Coin: {symbol}\n"
-                            f"Exchange: {exchange_name.upper()}\n"
+                            f"Exchange: {name.upper()}\n"
+                            f"Market: {'Spot' if market.get('spot') else 'Perpetual'}\n"
                             f"Timeframe: {timeframe}\n"
-                            f"Market Cap: ${caps[base]:,.0f}\n"
                             f"Score: {score}/10\n\n"
-                            f"Entry: {price:.8g}\n"
+                            f"Entry: {entry:.8g}\n"
                             f"Stop Loss: {sl:.8g}\n"
                             f"TP1: {targets[0]:.8g}\n"
                             f"TP2: {targets[1]:.8g}\n"
                             f"TP3: {targets[2]:.8g}\n"
                             f"TP4: {targets[3]:.8g}\n\n"
-                            f"⚠️ Educational alert, not financial advice."
+                            "Educational alert, not financial advice."
                         )
 
-                        telegram(message)
-                        seen.add(key)
+                        send_telegram(message)
+                        sent.add(key)
                         time.sleep(1)
 
-                    except Exception as e:
-                        print("Pair error:", symbol, timeframe, e)
+                    except Exception as error:
+                        print("Pair error:", symbol, timeframe, str(error))
 
-        except Exception as e:
-            print("Exchange error:", exchange_name, e)
+        except Exception as error:
+            print("Exchange error:", name, str(error))
 
 if __name__ == "__main__":
     scan()
