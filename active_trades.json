@@ -1,2 +1,77 @@
-
-[]
+[
+  {
+    "id": "bitget|CGNX/USDT:USDT|15m|1796231700000|LONG",
+    "exchange": "bitget",
+    "symbol": "CGNX/USDT:USDT",
+    "base": "CGNX",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 10.431781727450948,
+    "entry": 51.89,
+    "sl": 51.44428571428572,
+    "targets": [
+      52.33571428571428,
+      52.78142857142857,
+      53.22714285714285,
+      53.67285714285714
+    ],
+    "candle_time": 1796231700000,
+    "created_at": "2026-12-02T17:48:55.280036+00:00",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "status": "OPEN"
+  },
+  {
+    "id": "okx|API3/USDT:USDT|15m|1796231700000|LONG",
+    "exchange": "okx",
+    "symbol": "API3/USDT:USDT",
+    "base": "API3",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 8.768954481066382,
+    "entry": 0.1773,
+    "sl": 0.1755964285714286,
+    "targets": [
+      0.17900357142857143,
+      0.18070714285714287,
+      0.1824107142857143,
+      0.18411428571428573
+    ],
+    "candle_time": 1796231700000,
+    "created_at": "2026-12-02T17:48:56.976664+00:00",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "status": "OPEN"
+  },
+  {
+    "id": "bitget|KSM/USDT:USDT|15m|1796231700000|LONG",
+    "exchange": "bitget",
+    "symbol": "KSM/USDT:USDT",
+    "base": "KSM",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 7.6840523717535945,
+    "entry": 2.531,
+    "sl": 2.5200714285714287,
+    "targets": [
+      2.5419285714285715,
+      2.552857142857143,
+      2.5637857142857143,
+      2.5747142857142857
+    ],
+    "candle_time": 1796231700000,
+    "created_at": "2026-12-02T17:48:58.822501+00:00",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "status": "OPEN"
+  }
+]
