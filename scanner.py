@@ -5,20 +5,29 @@ import json
 import requests
 import ccxt
 import pandas as pd
+from datetime import datetime, timezone, timedelta
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
-EXCHANGES = ["binanceusdm", "bybit", "okx", "bitget", "kucoinfutures"]
-TIMEFRAMES = ["15m", "1h"]
-MIN_SCORE = 8
+EXCHANGES = [
+    "binanceusdm", "bybit", "okx",
+    "bitget", "kucoinfutures"
+]
+
 FILE = "active_trades.json"
+MAX_PER_SCAN = 3
+MAX_PER_DAY = 10
+COOLDOWN_HOURS = 6
+MIN_VOLUME_RATIO = 1.5
 
 
 def notify(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     r = requests.post(
-        url, data={"chat_id": CHAT_ID, "text": message}, timeout=20
+        url,
+        data={"chat_id": CHAT_ID, "text": message},
+        timeout=20
     )
     r.raise_for_status()
 
@@ -26,8 +35,11 @@ def notify(message):
 def load_trades():
     if not os.path.exists(FILE):
         return []
-    with open(FILE, "r") as f:
-        return json.load(f)
+    try:
+        with open(FILE, "r") as f:
+            return json.load(f)
+    except Exception:
+        return []
 
 
 def save_trades(trades):
@@ -35,66 +47,97 @@ def save_trades(trades):
         json.dump(trades, f, indent=2)
 
 
-def get_signal(df):
+def indicators(df):
     c = df["close"]
     v = df["volume"]
+
     ema20 = c.ewm(span=20).mean()
     ema50 = c.ewm(span=50).mean()
 
     delta = c.diff()
     gain = delta.clip(lower=0).rolling(14).mean()
     loss = -delta.clip(upper=0).rolling(14).mean()
-    rsi = 100 - 100 / (1 + gain / loss.replace(0, 0.000001))
+    rsi = 100 - 100 / (
+        1 + gain / loss.replace(0, 0.000001)
+    )
 
     macd = c.ewm(span=12).mean() - c.ewm(span=26).mean()
     macd_signal = macd.ewm(span=9).mean()
+
     avg_volume = v.rolling(20).mean()
 
     i = len(df) - 2
-    long_score = 0
-    short_score = 0
 
-    if c.iloc[i] > ema20.iloc[i]:
-        long_score += 2
-    if ema20.iloc[i] > ema50.iloc[i]:
-        long_score += 2
-    if macd.iloc[i] > macd_signal.iloc[i]:
-        long_score += 2
-    if 50 < rsi.iloc[i] < 70:
-        long_score += 2
-    if v.iloc[i] > avg_volume.iloc[i]:
-        long_score += 2
+    return {
+        "close": float(c.iloc[i]),
+        "ema20": float(ema20.iloc[i]),
+        "ema50": float(ema50.iloc[i]),
+        "rsi": float(rsi.iloc[i]),
+        "macd": float(macd.iloc[i]),
+        "macd_signal": float(macd_signal.iloc[i]),
+        "volume": float(v.iloc[i]),
+        "avg_volume": float(avg_volume.iloc[i]),
+        "candle_time": int(df["time"].iloc[i])
+    }
 
-    if c.iloc[i] < ema20.iloc[i]:
-        short_score += 2
-    if ema20.iloc[i] < ema50.iloc[i]:
-        short_score += 2
-    if macd.iloc[i] < macd_signal.iloc[i]:
-        short_score += 2
-    if 30 < rsi.iloc[i] < 50:
-        short_score += 2
-    if v.iloc[i] > avg_volume.iloc[i]:
-        short_score += 2
 
-    if long_score >= MIN_SCORE:
-        return "LONG", long_score
-    if short_score >= MIN_SCORE:
-        return "SHORT", short_score
-    return None, 0
+def get_strict_signal(df15, df1h):
+    a = indicators(df15)
+    b = indicators(df1h)
+
+    if a["avg_volume"] <= 0:
+        return None
+
+    volume_ratio = a["volume"] / a["avg_volume"]
+
+    long_conditions = [
+        a["close"] > a["ema20"],
+        a["ema20"] > a["ema50"],
+        a["macd"] > a["macd_signal"],
+        50 < a["rsi"] < 70,
+        volume_ratio >= MIN_VOLUME_RATIO
+    ]
+
+    short_conditions = [
+        a["close"] < a["ema20"],
+        a["ema20"] < a["ema50"],
+        a["macd"] < a["macd_signal"],
+        30 < a["rsi"] < 50,
+        volume_ratio >= MIN_VOLUME_RATIO
+    ]
+
+    long_1h = (
+        b["close"] > b["ema20"]
+        and b["ema20"] > b["ema50"]
+    )
+
+    short_1h = (
+        b["close"] < b["ema20"]
+        and b["ema20"] < b["ema50"]
+    )
+
+    if all(long_conditions) and long_1h:
+        return "LONG", 10, volume_ratio, a
+
+    if all(short_conditions) and short_1h:
+        return "SHORT", 10, volume_ratio, a
+
+    return None
 
 
 def get_levels(df, side):
     i = len(df) - 2
     entry = float(df["close"].iloc[i])
-    prev = df["close"].shift(1)
+    previous = df["close"].shift(1)
 
     tr = pd.concat([
         df["high"] - df["low"],
-        (df["high"] - prev).abs(),
-        (df["low"] - prev).abs()
+        (df["high"] - previous).abs(),
+        (df["low"] - previous).abs()
     ], axis=1).max(axis=1)
 
     atr = float(tr.rolling(14).mean().iloc[i])
+
     if pd.isna(atr) or atr <= 0:
         return None
 
@@ -110,9 +153,45 @@ def get_levels(df, side):
     return entry, sl, targets
 
 
+def trade_base(trade):
+    if trade.get("base"):
+        return trade["base"].upper()
+    return trade.get("symbol", "").split("/")[0].upper()
+
+
+def allowed(base, trades, now):
+    today = now.date().isoformat()
+    daily_count = 0
+
+    for trade in trades:
+        created = trade.get("created_at")
+
+        if not created:
+            continue
+
+        try:
+            stamp = datetime.fromisoformat(created)
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+
+            if stamp.astimezone(timezone.utc).date().isoformat() == today:
+                daily_count += 1
+
+            if trade_base(trade) == base:
+                if now - stamp.astimezone(timezone.utc) < timedelta(
+                    hours=COOLDOWN_HOURS
+                ):
+                    return False, daily_count
+        except Exception:
+            continue
+
+    return daily_count < MAX_PER_DAY, daily_count
+
+
 def scan():
     trades = load_trades()
-    known_ids = {t["id"] for t in trades}
+    now = datetime.now(timezone.utc)
+    candidates = []
 
     for name in EXCHANGES:
         try:
@@ -125,94 +204,146 @@ def scan():
 
             markets = exchange.load_markets()
 
-            for symbol, market in markets.items():
-                if not market.get("active", True):
-                    continue
-                if market.get("swap") is not True:
-                    continue
-                if market.get("linear") is not True:
-                    continue
-                if market.get("settle") != "USDT":
-                    continue
+            futures = [
+                (symbol, market)
+                for symbol, market in markets.items()
+                if market.get("active", True)
+                and market.get("swap") is True
+                and market.get("linear") is True
+                and market.get("settle") == "USDT"
+            ]
 
-                for timeframe in TIMEFRAMES:
-                    try:
-                        candles = exchange.fetch_ohlcv(
-                            symbol, timeframe, limit=100
-                        )
-                        if len(candles) < 60:
-                            continue
+            print(name, "eligible USDT perpetuals:", len(futures))
 
-                        df = pd.DataFrame(candles, columns=[
-                            "time", "open", "high",
-                            "low", "close", "volume"
-                        ])
+            for symbol, market in futures:
+                try:
+                    candles15 = exchange.fetch_ohlcv(
+                        symbol, "15m", limit=100
+                    )
+                    candles1h = exchange.fetch_ohlcv(
+                        symbol, "1h", limit=100
+                    )
 
-                        side, score = get_signal(df)
-                        if side is None:
-                            continue
+                    if len(candles15) < 60 or len(candles1h) < 60:
+                        continue
 
-                        candle_time = int(df["time"].iloc[-2])
-                        trade_id = (
-                            f"{name}|{symbol}|{timeframe}|"
-                            f"{candle_time}|{side}"
-                        )
+                    df15 = pd.DataFrame(candles15, columns=[
+                        "time", "open", "high",
+                        "low", "close", "volume"
+                    ])
 
-                        if trade_id in known_ids:
-                            continue
+                    df1h = pd.DataFrame(candles1h, columns=[
+                        "time", "open", "high",
+                        "low", "close", "volume"
+                    ])
 
-                        levels = get_levels(df, side)
-                        if levels is None:
-                            continue
+                    result = get_strict_signal(df15, df1h)
+                    if not result:
+                        continue
 
-                        entry, sl, targets = levels
+                    side, score, volume_ratio, info = result
+                    base = market.get("base", "").upper()
 
-                        trade = {
-                            "id": trade_id,
-                            "exchange": name,
-                            "symbol": symbol,
-                            "timeframe": timeframe,
-                            "side": side,
-                            "score": score,
-                            "entry": entry,
-                            "sl": sl,
-                            "targets": targets,
-                            "tp1_hit": False,
-                            "tp2_hit": False,
-                            "tp3_hit": False,
-                            "tp4_hit": False,
-                            "status": "OPEN",
-                            "candle_time": candle_time
-                        }
+                    if not base:
+                        continue
 
-                        trades.append(trade)
-                        known_ids.add(trade_id)
-                        save_trades(trades)
+                    trade_id = (
+                        f"{name}|{symbol}|15m|"
+                        f"{info['candle_time']}|{side}"
+                    )
 
-                        notify(
-                            f"🚨 FUTURES {side}\n"
-                            f"{symbol}\n"
-                            f"Exchange: {name.upper()}\n"
-                            f"Timeframe: {timeframe}\n"
-                            f"Score: {score}/10\n\n"
-                            f"Entry: {entry:.8g}\n"
-                            f"SL: {sl:.8g}\n"
-                            f"TP1: {targets[0]:.8g}\n"
-                            f"TP2: {targets[1]:.8g}\n"
-                            f"TP3: {targets[2]:.8g}\n"
-                            f"TP4: {targets[3]:.8g}\n\n"
-                            "Alert only. No orders are placed."
-                        )
+                    if any(t.get("id") == trade_id for t in trades):
+                        continue
 
-                        time.sleep(1)
+                    levels = get_levels(df15, side)
+                    if not levels:
+                        continue
 
-                    except Exception as e:
-                        print("Pair error:", symbol, timeframe, str(e)[:150])
+                    entry, sl, targets = levels
 
-        except Exception as e:
-            print("Exchange error:", name, str(e)[:200])
+                    candidates.append({
+                        "id": trade_id,
+                        "exchange": name,
+                        "symbol": symbol,
+                        "base": base,
+                        "timeframe": "15m",
+                        "side": side,
+                        "score": score,
+                        "volume_ratio": volume_ratio,
+                        "entry": entry,
+                        "sl": sl,
+                        "targets": targets,
+                        "candle_time": info["candle_time"]
+                    })
 
-    print("Signal scan complete. Tracked trades:", len(trades))
+                except Exception as error:
+                    print("Pair error:", symbol, str(error)[:120])
+
+        except Exception as error:
+            print("Exchange error:", name, str(error)[:200])
+
+    # Strongest relative volume setups first
+    candidates.sort(
+        key=lambda x: x["volume_ratio"],
+        reverse=True
+    )
+
+    sent_count = 0
+
+    for candidate in candidates:
+        if sent_count >= MAX_PER_SCAN:
+            break
+
+        now = datetime.now(timezone.utc)
+        ok, daily_count = allowed(
+            candidate["base"], trades, now
+        )
+
+        if not ok or daily_count >= MAX_PER_DAY:
+            continue
+
+        trade = {
+            **candidate,
+            "created_at": now.isoformat(),
+            "tp1_hit": False,
+            "tp2_hit": False,
+            "tp3_hit": False,
+            "tp4_hit": False,
+            "status": "OPEN"
+        }
+
+        message = (
+            f"🔥 STRICT FUTURES {trade['side']}\n"
+            f"Coin: {trade['symbol']}\n"
+            f"Exchange: {trade['exchange'].upper()}\n"
+            f"Timeframe: 15m + 1H confirmation\n"
+            f"Score: {trade['score']}/10\n"
+            f"Volume: {trade['volume_ratio']:.2f}x average\n\n"
+            f"Entry: {trade['entry']:.8g}\n"
+            f"SL: {trade['sl']:.8g}\n"
+            f"TP1: {trade['targets'][0]:.8g}\n"
+            f"TP2: {trade['targets'][1]:.8g}\n"
+            f"TP3: {trade['targets'][2]:.8g}\n"
+            f"TP4: {trade['targets'][3]:.8g}\n\n"
+            "Strict filter alert. Not a verified win probability."
+        )
+
+        try:
+            notify(message)
+            trades.append(trade)
+            save_trades(trades)
+            sent_count += 1
+            print("Strict signal sent:", trade["symbol"])
+            time.sleep(1)
+        except Exception as error:
+            print("Telegram/save error:", str(error)[:200])
+
+    print(
+        "Strict scan complete. Candidates:",
+        len(candidates),
+        "New alerts:",
+        sent_count
+    )
 
 
 if __name__ == "__main__":
