@@ -8,9 +8,18 @@ import pandas as pd
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
-EXCHANGES = ["binance", "bybit", "okx", "bitget", "kucoin"]
+# Futures-only exchanges
+EXCHANGES = [
+    "binanceusdm",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoinfutures"
+]
+
 TIMEFRAMES = ["15m", "1h"]
 MIN_SCORE = 8
+
 
 def send_telegram(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
@@ -20,6 +29,7 @@ def send_telegram(message):
         timeout=20
     )
     response.raise_for_status()
+
 
 def get_signal(df):
     close = df["close"]
@@ -38,7 +48,7 @@ def get_signal(df):
     macd_signal = macd.ewm(span=9).mean()
     avg_volume = volume.rolling(20).mean()
 
-    i = len(df) - 2
+    i = len(df) - 2  # Last completed candle
 
     long_score = 0
     short_score = 0
@@ -72,23 +82,64 @@ def get_signal(df):
 
     return None, 0
 
+
+def calculate_levels(df, side):
+    i = len(df) - 2
+    entry = float(df["close"].iloc[i])
+
+    previous_close = df["close"].shift(1)
+
+    true_range = pd.concat([
+        df["high"] - df["low"],
+        (df["high"] - previous_close).abs(),
+        (df["low"] - previous_close).abs()
+    ], axis=1).max(axis=1)
+
+    atr = float(true_range.rolling(14).mean().iloc[i])
+
+    if pd.isna(atr) or atr <= 0:
+        return None
+
+    risk = atr * 1.5
+
+    if side == "LONG":
+        sl = entry - risk
+        targets = [entry + risk * n for n in range(1, 5)]
+    else:
+        sl = entry + risk
+        targets = [entry - risk * n for n in range(1, 5)]
+
+    return entry, sl, targets
+
+
 def scan():
     sent = set()
 
     for name in EXCHANGES:
         try:
             exchange_class = getattr(ccxt, name)
-            exchange = exchange_class({"enableRateLimit": True})
+
+            exchange = exchange_class({
+                "enableRateLimit": True,
+                "timeout": 20000,
+                "options": {"defaultType": "swap"}
+            })
+
             markets = exchange.load_markets()
 
-            for symbol, market in markets.items():
-                if not market.get("active", True):
-                    continue
-                if not (market.get("spot") or market.get("swap")):
-                    continue
-                if market.get("quote") != "USDT":
-                    continue
+            futures = [
+                (symbol, market)
+                for symbol, market in markets.items()
+                if market.get("active", True)
+                and market.get("swap") is True
+                and market.get("linear") is True
+                and market.get("settle") == "USDT"
+                and market.get("quote") == "USDT"
+            ]
 
+            print(name, "USDT perpetual markets:", len(futures))
+
+            for symbol, market in futures:
                 for timeframe in TIMEFRAMES:
                     try:
                         candles = exchange.fetch_ohlcv(
@@ -104,6 +155,7 @@ def scan():
                         ])
 
                         side, score = get_signal(df)
+
                         if side is None:
                             continue
 
@@ -111,34 +163,17 @@ def scan():
                         if key in sent:
                             continue
 
-                        i = len(df) - 2
-                        entry = float(df["close"].iloc[i])
-
-                        previous = df.iloc[i-13:i+1]
-                        ranges = pd.concat([
-                            previous["high"] - previous["low"],
-                            (previous["high"] - previous["close"].shift()).abs(),
-                            (previous["low"] - previous["close"].shift()).abs()
-                        ], axis=1).max(axis=1)
-
-                        atr = float(ranges.mean())
-                        if atr <= 0:
+                        levels = calculate_levels(df, side)
+                        if levels is None:
                             continue
 
-                        risk = atr * 1.5
-
-                        if side == "LONG":
-                            sl = entry - risk
-                            targets = [entry + risk * n for n in range(1, 5)]
-                        else:
-                            sl = entry + risk
-                            targets = [entry - risk * n for n in range(1, 5)]
+                        entry, sl, targets = levels
 
                         message = (
-                            f"🚨 {side} SIGNAL\n"
+                            f"🚨 FUTURES {side} SIGNAL\n"
                             f"Coin: {symbol}\n"
                             f"Exchange: {name.upper()}\n"
-                            f"Market: {'Spot' if market.get('spot') else 'Perpetual'}\n"
+                            f"Market: USDT Perpetual\n"
                             f"Timeframe: {timeframe}\n"
                             f"Score: {score}/10\n\n"
                             f"Entry: {entry:.8g}\n"
@@ -147,18 +182,28 @@ def scan():
                             f"TP2: {targets[1]:.8g}\n"
                             f"TP3: {targets[2]:.8g}\n"
                             f"TP4: {targets[3]:.8g}\n\n"
-                            "Educational alert, not financial advice."
+                            "⚠️ Alert only. Verify liquidity, "
+                            "fees and slippage before trading."
                         )
 
                         send_telegram(message)
                         sent.add(key)
+                        print("Signal sent:", name, symbol, timeframe)
                         time.sleep(1)
 
                     except Exception as error:
-                        print("Pair error:", symbol, timeframe, str(error))
+                        print(
+                            "Pair error:",
+                            symbol,
+                            timeframe,
+                            str(error)[:200]
+                        )
 
         except Exception as error:
-            print("Exchange error:", name, str(error))
+            print("Exchange error:", name, str(error)[:300])
+
+    print("Scan completed.")
+
 
 if __name__ == "__main__":
     scan()
