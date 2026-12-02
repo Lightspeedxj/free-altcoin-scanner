@@ -1,0 +1,28 @@
+
+name: Telegram Connection Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import requests
+
+          url = "https://api.telegram.org/bot" + os.environ["BOT_TOKEN"] + "/sendMessage"
+          response = requests.post(url, data={
+              "chat_id": os.environ["CHAT_ID"],
+              "text": "Test successful! Your Telegram bot is connected."
+          }, timeout=20)
+
+          print("HTTP status:", response.status_code)
+          print("Telegram response:", response.json())
+          PY
