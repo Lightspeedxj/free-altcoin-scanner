@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: altcoin-scanner
+  cancel-in-progress: false
+
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -26,8 +30,24 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements.txt
 
-      - name: Run scanner
+      - name: Scan futures signals
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scanner.py
+
+      - name: Track open trades
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tracker.py
+
+      - name: Save trade history
+        run: |
+          git config user.name "Altcoin Scanner Bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add active_trades.json
+          git diff --cached --quiet || (
+            git commit -m "Update trade tracking history"
+            git push
+          )
