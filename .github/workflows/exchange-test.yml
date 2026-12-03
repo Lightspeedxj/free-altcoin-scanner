@@ -1,0 +1,80 @@
+
+name: Exchange Connectivity Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CCXT
+        run: pip install ccxt
+
+      - name: Test exchanges
+        run: |
+          python - <<'PY'
+          import ccxt
+
+          exchanges = [
+              "bitget",
+              "kucoinfutures",
+              "bybit",
+              "okx",
+              "gateio",
+              "binanceusdm",
+              "mexc"
+          ]
+
+          for exchange_id in exchanges:
+              exchange = None
+              try:
+                  exchange_class = getattr(ccxt, exchange_id)
+                  exchange = exchange_class({
+                      "enableRateLimit": True,
+                      "timeout": 20000,
+                      "options": {"defaultType": "swap"}
+                  })
+
+                  markets = exchange.load_markets()
+                  futures = [
+                      (symbol, market)
+                      for symbol, market in markets.items()
+                      if market.get("swap")
+                      and market.get("linear")
+                      and market.get("settle") == "USDT"
+                  ]
+
+                  if not futures:
+                      print(f"{exchange_id}: NO USDT LINEAR FUTURES")
+                      continue
+
+                  symbol = futures[0][0]
+                  ticker = exchange.fetch_ticker(symbol)
+
+                  print(
+                      f"{exchange_id}: SUCCESS | "
+                      f"{len(futures)} USDT futures | "
+                      f"{symbol} | Price: {ticker.get('last')}"
+                  )
+
+              except Exception as e:
+                  print(f"{exchange_id}: FAILED | {str(e)[:250]}")
+
+              finally:
+                  if exchange:
+                      try:
+                          exchange.close()
+                      except Exception:
+                          pass
+          PY
