@@ -1,0 +1,51 @@
+
+name: Bitget Connectivity Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CCXT
+        run: pip install ccxt
+
+      - name: Test Bitget USDT Futures
+        run: |
+          python - <<'PY'
+          import ccxt
+
+          exchange = ccxt.bitget({
+              "enableRateLimit": True,
+              "timeout": 20000,
+              "options": {"defaultType": "swap"}
+          })
+
+          try:
+              markets = exchange.load_markets()
+
+              futures = [
+                  symbol for symbol, market in markets.items()
+                  if market.get("swap")
+                  and market.get("linear")
+                  and market.get("settle") == "USDT"
+              ]
+
+              print("BITGET API CONNECTION: SUCCESS")
+              print("USDT FUTURES MARKETS:", len(futures))
+              print("SAMPLE MARKETS:", futures[:10])
+
+              ticker = exchange.fetch_ticker("BTC/USDT:USDT")
+              print("BTC FUTURES LAST PRICE:", ticker["last"])
+
+          finally:
+              exchange.close()
+          PY
