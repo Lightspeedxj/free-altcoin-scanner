@@ -22,7 +22,10 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "status": "OPEN"
+    "status": "STOP_LOSS",
+    "last_processed_candle": 1796243040000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T01:39:56.098842+00:00"
   },
   {
     "id": "okx|API3/USDT:USDT|15m|1796231700000|LONG",
@@ -47,7 +50,10 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "status": "OPEN"
+    "status": "STOP_LOSS",
+    "last_processed_candle": 1796246760000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T01:39:58.637981+00:00"
   },
   {
     "id": "bitget|KSM/USDT:USDT|15m|1796231700000|LONG",
@@ -72,6 +78,59 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "status": "OPEN"
+    "status": "STOP_LOSS",
+    "last_processed_candle": 1796234640000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T01:40:03.074658+00:00"
+  },
+  {
+    "id": "mexc|SILVER/USDT:USDT|1796260500000|LONG",
+    "exchange": "mexc",
+    "symbol": "SILVER/USDT:USDT",
+    "base": "SILVER",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 8,
+    "volume_ratio": 6.994154738292897,
+    "entry": 44.65,
+    "sl": 44.403571428571425,
+    "targets": [
+      44.89642857142857,
+      45.14285714285714,
+      45.38928571428571,
+      45.635714285714286
+    ],
+    "candle_time": 1796260500000,
+    "created_at": "2026-12-03T01:39:45.235677+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
+  },
+  {
+    "id": "bitget|ANT/USDT:USDT|1796260500000|LONG",
+    "exchange": "bitget",
+    "symbol": "ANT/USDT:USDT",
+    "base": "ANT",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 8,
+    "volume_ratio": 1.4643150618091108,
+    "entry": 112.27,
+    "sl": 111.02071428571428,
+    "targets": [
+      113.51928571428572,
+      114.76857142857142,
+      116.01785714285714,
+      117.26714285714284
+    ],
+    "candle_time": 1796260500000,
+    "created_at": "2026-12-03T01:39:47.026996+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
   }
 ]
