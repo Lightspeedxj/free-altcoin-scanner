@@ -135,7 +135,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|KORU/USDT:USDT|1796261400000|LONG",
@@ -164,7 +164,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "kucoinfutures|SECZ/USDT:USDT|1796262300000|LONG",
@@ -193,7 +193,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|SKHYNIX/USDT:USDT|1796262300000|LONG",
@@ -222,7 +222,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "mexc|XAUT/USDT:USDT|1796262300000|LONG",
@@ -251,7 +251,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|XAG/USDT:USDT|1796262300000|LONG",
@@ -280,7 +280,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|OPENAI/USDT:USDT|1796262300000|SHORT",
@@ -309,7 +309,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263800000
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|ARIA/USDT:USDT|1796262300000|SHORT",
@@ -337,7 +337,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|BCH/USDT:USDT|1796262300000|LONG",
@@ -365,7 +366,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "kucoinfutures|WLFI/USDT:USDT|1796262300000|SHORT",
@@ -393,7 +395,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "kucoinfutures|RAVE/USDT:USDT|1796262300000|LONG",
@@ -421,7 +424,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796264640000
   },
   {
     "id": "bitget|CT/USDT:USDT|1796262300000|LONG",
@@ -449,6 +453,157 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796264640000
+  },
+  {
+    "id": "mexc|CBRSSTOCK/USDT:USDT|1796263200000|LONG",
+    "exchange": "mexc",
+    "symbol": "CBRSSTOCK/USDT:USDT",
+    "base": "CBRSSTOCK",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 3.8695867973694007,
+    "entry": 124.55,
+    "signal_live_price": 124.2,
+    "entry_drift_risk": 0.27730616864742247,
+    "risk_reward_tp2": 2.000000000000011,
+    "sl": 123.28785714285715,
+    "targets": [
+      125.81214285714285,
+      127.07428571428571,
+      128.33642857142857,
+      129.5985714285714
+    ],
+    "candle_time": 1796263200000,
+    "created_at": "2026-12-03T02:25:15.134367+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1193,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "bitget|LITE/USDT:USDT|1796263200000|LONG",
+    "exchange": "bitget",
+    "symbol": "LITE/USDT:USDT",
+    "base": "LITE",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 1.3287627315100248,
+    "entry": 598.3,
+    "signal_live_price": 596.35,
+    "entry_drift_risk": 0.2971428571428468,
+    "risk_reward_tp2": 2.0,
+    "sl": 591.7375,
+    "targets": [
+      604.8625,
+      611.425,
+      617.9875000000001,
+      624.5500000000001
+    ],
+    "candle_time": 1796263200000,
+    "created_at": "2026-12-03T02:25:17.095713+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1194,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "bitget|BTW/USDT:USDT|1796263200000|LONG",
+    "exchange": "bitget",
+    "symbol": "BTW/USDT:USDT",
+    "base": "BTW",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 1.3281032649123048,
+    "entry": 2.42994,
+    "signal_live_price": 2.43794,
+    "entry_drift_risk": 0.1266416775499362,
+    "risk_reward_tp2": 2.0,
+    "sl": 2.366769642857143,
+    "targets": [
+      2.4931103571428572,
+      2.5562807142857142,
+      2.6194510714285713,
+      2.6826214285714283
+    ],
+    "candle_time": 1796263200000,
+    "created_at": "2026-12-03T02:25:19.112641+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1195,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "mexc|CRWVSTOCK/USDT:USDT|1796263200000|LONG",
+    "exchange": "mexc",
+    "symbol": "CRWVSTOCK/USDT:USDT",
+    "base": "CRWVSTOCK",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 1.293332338574833,
+    "entry": 52.76,
+    "signal_live_price": 52.59,
+    "entry_drift_risk": 0.31860776439088745,
+    "risk_reward_tp2": 2.0,
+    "sl": 52.22642857142857,
+    "targets": [
+      53.293571428571425,
+      53.82714285714285,
+      54.36071428571429,
+      54.894285714285715
+    ],
+    "candle_time": 1796263200000,
+    "created_at": "2026-12-03T02:25:21.086451+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1196,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "mexc|MUU/USDT:USDT|1796263200000|LONG",
+    "exchange": "mexc",
+    "symbol": "MUU/USDT:USDT",
+    "base": "MUU",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 8,
+    "volume_ratio": 5.6212089120706,
+    "entry": 13.69,
+    "signal_live_price": 13.61,
+    "entry_drift_risk": 0.30853994490358255,
+    "risk_reward_tp2": 2.0000000000000067,
+    "sl": 13.430714285714286,
+    "targets": [
+      13.949285714285713,
+      14.208571428571428,
+      14.467857142857142,
+      14.727142857142855
+    ],
+    "candle_time": 1796263200000,
+    "created_at": "2026-12-03T02:25:23.030179+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1197,
+    "telegram_chat_id": "1788198947"
   }
 ]
