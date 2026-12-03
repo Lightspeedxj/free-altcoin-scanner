@@ -65,8 +65,10 @@ def send_photo(path, caption):
             timeout=40
         )
     response.raise_for_status()
-    if not response.json().get("ok"):
+    payload = response.json()
+    if not payload.get("ok"):
         raise RuntimeError("Telegram photo send failed")
+    return payload["result"]["message_id"]
 
 
 # ========== INDICATORS ==========
@@ -500,7 +502,10 @@ def scan():
                 f"⚠️ Alert only. No orders are placed."
             )
 
-            send_photo(chart_path, caption)
+            # Save Telegram's original signal message ID so every later
+            # TP/SL update can reply directly to this signal.
+            trade["telegram_message_id"] = send_photo(chart_path, caption)
+            trade["telegram_chat_id"] = CHAT_ID
             trades.append(trade)
             save_trades(trades)
             sent += 1

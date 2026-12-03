@@ -41,11 +41,24 @@ def save_trades(trades):
     os.replace(temp_file, FILE)
 
 
-def send_message(message):
+def reply_data(trade):
+    """Reply to the original signal when its Telegram message ID exists."""
+    data = {"chat_id": trade.get("telegram_chat_id") or CHAT_ID}
+    message_id = trade.get("telegram_message_id")
+    if message_id:
+        data["reply_to_message_id"] = message_id
+        data["allow_sending_without_reply"] = True
+    return data
+
+
+def send_message(message, trade=None):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    data = {"chat_id": CHAT_ID, "text": message}
+    if trade is not None:
+        data.update(reply_data(trade))
     response = requests.post(
         url,
-        data={"chat_id": CHAT_ID, "text": message},
+        data=data,
         timeout=30
     )
     response.raise_for_status()
@@ -53,12 +66,15 @@ def send_message(message):
         raise RuntimeError("Telegram message failed")
 
 
-def send_photo(path, caption):
+def send_photo(path, caption, trade=None):
     url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
+    data = {"chat_id": CHAT_ID, "caption": caption}
+    if trade is not None:
+        data.update(reply_data(trade))
     with open(path, "rb") as photo:
         response = requests.post(
             url,
-            data={"chat_id": CHAT_ID, "caption": caption},
+            data=data,
             files={"photo": photo},
             timeout=45
         )
@@ -204,7 +220,8 @@ def check_one_trade(exchange, trade):
                 send_message(
                     f"❌ STOP LOSS HIT\n"
                     f"{trade['symbol']} | {trade['exchange'].upper()}\n"
-                    f"Side: LONG\nEntry: {entry:.8g}\nSL: {sl:.8g}"
+                    f"Side: LONG\nEntry: {entry:.8g}\nSL: {sl:.8g}",
+                    trade
                 )
                 return True
 
@@ -215,7 +232,8 @@ def check_one_trade(exchange, trade):
                     send_message(
                         f"🎯 TP{i} HIT\n"
                         f"{trade['symbol']} | {trade['exchange'].upper()}\n"
-                        f"Side: LONG\nTarget: {target:.8g}"
+                        f"Side: LONG\nTarget: {target:.8g}",
+                        trade
                     )
                     changed = True
 
@@ -228,7 +246,8 @@ def check_one_trade(exchange, trade):
                 send_message(
                     f"❌ STOP LOSS HIT\n"
                     f"{trade['symbol']} | {trade['exchange'].upper()}\n"
-                    f"Side: SHORT\nEntry: {entry:.8g}\nSL: {sl:.8g}"
+                    f"Side: SHORT\nEntry: {entry:.8g}\nSL: {sl:.8g}",
+                    trade
                 )
                 return True
 
@@ -239,7 +258,8 @@ def check_one_trade(exchange, trade):
                     send_message(
                         f"🎯 TP{i} HIT\n"
                         f"{trade['symbol']} | {trade['exchange'].upper()}\n"
-                        f"Side: SHORT\nTarget: {target:.8g}"
+                        f"Side: SHORT\nTarget: {target:.8g}",
+                        trade
                     )
                     changed = True
 
@@ -269,14 +289,15 @@ def check_one_trade(exchange, trade):
                     f"TP4: {targets[3]:.8g} ✅"
                 )
 
-                send_photo(chart_path, caption)
+                send_photo(chart_path, caption, trade)
 
             except Exception as error:
                 print("Final chart error:", str(error)[:150])
                 send_message(
                     f"🏆 TP4 COMPLETE: {trade['symbol']}\n"
                     f"{trade['exchange'].upper()}\n"
-                    "Final chart could not be delivered."
+                    "Final chart could not be delivered.",
+                    trade
                 )
 
             finally:
