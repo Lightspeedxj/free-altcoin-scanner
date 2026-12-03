@@ -46,14 +46,13 @@ jobs:
         run: python tracker.py
 
       - name: Save trade history
-      if: always()
-      run:%|
+        if: always()
+        run: |
           git config user.name "Altcoin Scanner Bot"
           git config user.email "scanner-bot@users.noreply.github.com"
-          git add active_trades.json telegram_offset.json
+          git add active_trades.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update trade tracking and menu offset"
+            git commit -m "Update trade tracking"
             git pull --rebase origin main
-            git push
+            git push origin main
           fi
-  
