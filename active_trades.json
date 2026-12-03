@@ -130,12 +130,14 @@
     ],
     "candle_time": 1796260500000,
     "created_at": "2026-12-03T01:39:47.026996+00:00",
-    "status": "OPEN",
+    "status": "TP4_COMPLETE",
     "tp1_hit": true,
-    "tp2_hit": false,
-    "tp3_hit": false,
-    "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "tp2_hit": true,
+    "tp3_hit": true,
+    "tp4_hit": true,
+    "last_processed_candle": 1796279760000,
+    "exit_reason": "TP4",
+    "exit_time": "2026-12-03T07:16:19.727784+00:00"
   },
   {
     "id": "bitget|KORU/USDT:USDT|1796261400000|LONG",
@@ -164,7 +166,7 @@
     "tp2_hit": true,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "kucoinfutures|SECZ/USDT:USDT|1796262300000|LONG",
@@ -224,7 +226,7 @@
     "tp2_hit": true,
     "tp3_hit": true,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "mexc|XAUT/USDT:USDT|1796262300000|LONG",
@@ -281,10 +283,10 @@
     "created_at": "2026-12-03T02:01:51.957832+00:00",
     "status": "OPEN",
     "tp1_hit": true,
-    "tp2_hit": false,
+    "tp2_hit": true,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "bitget|OPENAI/USDT:USDT|1796262300000|SHORT",
@@ -308,12 +310,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:53.743672+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796278020000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T07:16:34.422460+00:00"
   },
   {
     "id": "bitget|ARIA/USDT:USDT|1796262300000|SHORT",
@@ -338,11 +342,11 @@
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:48.329395+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "bitget|BCH/USDT:USDT|1796262300000|LONG",
@@ -428,12 +432,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:54.676254+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796275020000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T07:16:40.007138+00:00"
   },
   {
     "id": "bitget|CT/USDT:USDT|1796262300000|LONG",
@@ -457,12 +463,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:56.260199+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796275800000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T07:16:43.535192+00:00"
   },
   {
     "id": "mexc|CBRSSTOCK/USDT:USDT|1796263200000|LONG",
@@ -486,14 +494,16 @@
     ],
     "candle_time": 1796263200000,
     "created_at": "2026-12-03T02:25:15.134367+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1193,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796275740000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T07:16:46.063123+00:00"
   },
   {
     "id": "bitget|LITE/USDT:USDT|1796263200000|LONG",
@@ -524,7 +534,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1194,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "bitget|BTW/USDT:USDT|1796263200000|LONG",
@@ -588,7 +598,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1196,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "mexc|MUU/USDT:USDT|1796263200000|LONG",
@@ -619,7 +629,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1197,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796282100000
   },
   {
     "id": "bitget|ZEC/USDT:USDT|1796273100000|SHORT",
@@ -643,14 +653,16 @@
     ],
     "candle_time": 1796273100000,
     "created_at": "2026-12-03T05:04:38.037293+00:00",
-    "status": "OPEN",
-    "tp1_hit": false,
-    "tp2_hit": false,
-    "tp3_hit": false,
-    "tp4_hit": false,
+    "status": "TP4_COMPLETE",
+    "tp1_hit": true,
+    "tp2_hit": true,
+    "tp3_hit": true,
+    "tp4_hit": true,
     "telegram_message_id": 1199,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796278020000,
+    "exit_reason": "TP4",
+    "exit_time": "2026-12-03T07:16:59.141890+00:00"
   },
   {
     "id": "bitget|ETH/USDT:USDT|1796273100000|SHORT",
@@ -674,13 +686,15 @@
     ],
     "candle_time": 1796273100000,
     "created_at": "2026-12-03T05:04:40.203933+00:00",
-    "status": "OPEN",
-    "tp1_hit": false,
-    "tp2_hit": false,
-    "tp3_hit": false,
-    "tp4_hit": false,
+    "status": "TP4_COMPLETE",
+    "tp1_hit": true,
+    "tp2_hit": true,
+    "tp3_hit": true,
+    "tp4_hit": true,
     "telegram_message_id": 1200,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796274540000
+    "last_processed_candle": 1796275740000,
+    "exit_reason": "TP4",
+    "exit_time": "2026-12-03T07:17:08.447934+00:00"
   }
 ]
