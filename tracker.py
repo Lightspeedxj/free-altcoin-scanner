@@ -18,10 +18,7 @@ FILE = "active_trades.json"
 EXCHANGE_IDS = [
     "bitget",
     "kucoinfutures",
-    "bybit",
     "okx",
-    "gateio",
-    "binanceusdm",
     "mexc"
 ]
 

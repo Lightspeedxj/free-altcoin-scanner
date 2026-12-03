@@ -30,6 +30,8 @@ CONFIRM_TIMEFRAME = "1h"
 
 MIN_SCORE = 8
 MIN_VOLUME_RATIO = 1.2
+MIN_RISK_REWARD = 2.0       # TP2 must offer at least 2R
+MAX_ENTRY_DRIFT_RISK = 0.33 # reject if live price is > 0.33R from planned entry
 MAX_PAIRS_PER_EXCHANGE = 8
 MAX_SIGNALS_PER_SCAN = 5
 MAX_SIGNALS_PER_DAY = 20
@@ -360,6 +362,32 @@ def scan_exchange(exchange_id, trades):
                     continue
 
                 entry, sl, targets = levels
+
+                # Reject stale entries if the live market has moved too far
+                # from the closed-candle entry before the alert is sent.
+                ticker = exchange.fetch_ticker(symbol)
+                live_price = ticker.get("last")
+                risk = abs(entry - sl)
+                if live_price is None or risk <= 0:
+                    continue
+                live_price = float(live_price)
+                if abs(live_price - entry) > risk * MAX_ENTRY_DRIFT_RISK:
+                    print(
+                        f"Stale entry skipped {exchange_id} {symbol}: "
+                        f"entry={entry:.8g}, live={live_price:.8g}"
+                    )
+                    continue
+
+                # Validate direction, stop distance and minimum TP2 reward.
+                if side == "LONG":
+                    valid_levels = sl < entry < targets[0] < targets[1]
+                else:
+                    valid_levels = sl > entry > targets[0] > targets[1]
+                reward_risk = abs(targets[1] - entry) / risk
+                if not valid_levels or reward_risk < MIN_RISK_REWARD:
+                    print(f"Risk/reward validation failed: {exchange_id} {symbol}")
+                    continue
+
                 base = symbol.split("/")[0].upper()
                 candle_time = info["candle_time"]
                 trade_id = f"{exchange_id}|{symbol}|{candle_time}|{side}"
@@ -382,6 +410,9 @@ def scan_exchange(exchange_id, trades):
                     "score": score,
                     "volume_ratio": volume_ratio,
                     "entry": entry,
+                    "signal_live_price": live_price,
+                    "entry_drift_risk": abs(live_price - entry) / risk,
+                    "risk_reward_tp2": reward_risk,
                     "sl": sl,
                     "targets": targets,
                     "candle_time": candle_time,
@@ -459,6 +490,8 @@ def scan():
                 f"Timeframe: 15m + 1H confirmation\n"
                 f"Volume: {trade['volume_ratio']:.2f}x\n\n"
                 f"Entry: {trade['entry']:.8g}\n"
+                f"Live price at alert: {trade['signal_live_price']:.8g}\n"
+                f"TP2 R:R: 1:{trade['risk_reward_tp2']:.2f}\n"
                 f"SL: {trade['sl']:.8g}\n"
                 f"TP1: {trade['targets'][0]:.8g} (30%)\n"
                 f"TP2: {trade['targets'][1]:.8g} (30%)\n"
