@@ -166,7 +166,7 @@
     "tp2_hit": true,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796282700000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "kucoinfutures|SECZ/USDT:USDT|1796262300000|LONG",
@@ -226,7 +226,7 @@
     "tp2_hit": true,
     "tp3_hit": true,
     "tp4_hit": false,
-    "last_processed_candle": 1796282700000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "mexc|XAUT/USDT:USDT|1796262300000|LONG",
@@ -286,7 +286,7 @@
     "tp2_hit": true,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796282700000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "bitget|OPENAI/USDT:USDT|1796262300000|SHORT",
@@ -346,7 +346,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796282760000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "bitget|BCH/USDT:USDT|1796262300000|LONG",
@@ -534,7 +534,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1194,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796282760000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "bitget|BTW/USDT:USDT|1796263200000|LONG",
@@ -598,7 +598,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1196,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796282760000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "mexc|MUU/USDT:USDT|1796263200000|LONG",
@@ -629,7 +629,7 @@
     "tp4_hit": false,
     "telegram_message_id": 1197,
     "telegram_chat_id": "1788198947",
-    "last_processed_candle": 1796282760000
+    "last_processed_candle": 1796283120000
   },
   {
     "id": "bitget|ZEC/USDT:USDT|1796273100000|SHORT",
