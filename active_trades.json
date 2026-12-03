@@ -131,11 +131,11 @@
     "candle_time": 1796260500000,
     "created_at": "2026-12-03T01:39:47.026996+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274180000
   },
   {
     "id": "bitget|KORU/USDT:USDT|1796261400000|LONG",
@@ -161,10 +161,10 @@
     "created_at": "2026-12-03T01:51:11.011568+00:00",
     "status": "OPEN",
     "tp1_hit": true,
-    "tp2_hit": false,
+    "tp2_hit": true,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274180000
   },
   {
     "id": "kucoinfutures|SECZ/USDT:USDT|1796262300000|LONG",
@@ -188,12 +188,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:46.905457+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796265180000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T05:04:51.298265+00:00"
   },
   {
     "id": "bitget|SKHYNIX/USDT:USDT|1796262300000|LONG",
@@ -219,10 +221,10 @@
     "created_at": "2026-12-03T02:01:48.827712+00:00",
     "status": "OPEN",
     "tp1_hit": true,
-    "tp2_hit": false,
-    "tp3_hit": false,
+    "tp2_hit": true,
+    "tp3_hit": true,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274180000
   },
   {
     "id": "mexc|XAUT/USDT:USDT|1796262300000|LONG",
@@ -246,12 +248,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:50.616357+00:00",
-    "status": "OPEN",
-    "tp1_hit": false,
+    "status": "STOP_LOSS",
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274060000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T05:04:59.367688+00:00"
   },
   {
     "id": "bitget|XAG/USDT:USDT|1796262300000|LONG",
@@ -276,11 +280,11 @@
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:51.957832+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|OPENAI/USDT:USDT|1796262300000|SHORT",
@@ -309,7 +313,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|ARIA/USDT:USDT|1796262300000|SHORT",
@@ -338,7 +342,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|BCH/USDT:USDT|1796262300000|LONG",
@@ -362,12 +366,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:50.353206+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796265060000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T05:05:13.394461+00:00"
   },
   {
     "id": "kucoinfutures|WLFI/USDT:USDT|1796262300000|SHORT",
@@ -391,12 +397,14 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:52.636277+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796266920000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T05:05:15.027027+00:00"
   },
   {
     "id": "kucoinfutures|RAVE/USDT:USDT|1796262300000|LONG",
@@ -425,7 +433,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|CT/USDT:USDT|1796262300000|LONG",
@@ -450,11 +458,11 @@
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:10:56.260199+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796264640000
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "mexc|CBRSSTOCK/USDT:USDT|1796263200000|LONG",
@@ -484,7 +492,8 @@
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1193,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|LITE/USDT:USDT|1796263200000|LONG",
@@ -509,12 +518,13 @@
     "candle_time": 1796263200000,
     "created_at": "2026-12-03T02:25:17.095713+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1194,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "bitget|BTW/USDT:USDT|1796263200000|LONG",
@@ -538,13 +548,16 @@
     ],
     "candle_time": 1796263200000,
     "created_at": "2026-12-03T02:25:19.112641+00:00",
-    "status": "OPEN",
-    "tp1_hit": false,
+    "status": "STOP_LOSS",
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1195,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796274000000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-03T05:05:29.603759+00:00"
   },
   {
     "id": "mexc|CRWVSTOCK/USDT:USDT|1796263200000|LONG",
@@ -569,12 +582,13 @@
     "candle_time": 1796263200000,
     "created_at": "2026-12-03T02:25:21.086451+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1196,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796274240000
   },
   {
     "id": "mexc|MUU/USDT:USDT|1796263200000|LONG",
@@ -599,11 +613,72 @@
     "candle_time": 1796263200000,
     "created_at": "2026-12-03T02:25:23.030179+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 1197,
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796274240000
+  },
+  {
+    "id": "bitget|ZEC/USDT:USDT|1796273100000|SHORT",
+    "exchange": "bitget",
+    "symbol": "ZEC/USDT:USDT",
+    "base": "ZEC",
+    "timeframe": "15m",
+    "side": "SHORT",
+    "score": 10,
+    "volume_ratio": 7.361653212945907,
+    "entry": 760.34,
+    "signal_live_price": 757.72,
+    "entry_drift_risk": 0.322305698343659,
+    "risk_reward_tp2": 2.0,
+    "sl": 768.4689285714286,
+    "targets": [
+      752.2110714285715,
+      744.0821428571429,
+      735.9532142857142,
+      727.8242857142857
+    ],
+    "candle_time": 1796273100000,
+    "created_at": "2026-12-03T05:04:38.037293+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1199,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "bitget|ETH/USDT:USDT|1796273100000|SHORT",
+    "exchange": "bitget",
+    "symbol": "ETH/USDT:USDT",
+    "base": "ETH",
+    "timeframe": "15m",
+    "side": "SHORT",
+    "score": 10,
+    "volume_ratio": 2.8870834802037524,
+    "entry": 1646.87,
+    "signal_live_price": 1644.57,
+    "entry_drift_risk": 0.27066784348337386,
+    "risk_reward_tp2": 2.0000000000000266,
+    "sl": 1655.3674999999998,
+    "targets": [
+      1638.3725,
+      1629.8749999999998,
+      1621.3774999999998,
+      1612.8799999999999
+    ],
+    "candle_time": 1796273100000,
+    "created_at": "2026-12-03T05:04:40.203933+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 1200,
     "telegram_chat_id": "1788198947"
   }
 ]
