@@ -49,5 +49,6 @@ jobs:
           git add active_trades.json
           git diff --cached --quiet || (
             git commit -m "Update trade tracking history"
+            git pull --rebase origin main
             git push
           )
