@@ -102,12 +102,14 @@
     ],
     "candle_time": 1796260500000,
     "created_at": "2026-12-03T01:39:45.235677+00:00",
-    "status": "OPEN",
+    "status": "TP4_COMPLETE",
     "tp1_hit": true,
     "tp2_hit": true,
     "tp3_hit": true,
-    "tp4_hit": false,
-    "last_processed_candle": 1796263200000
+    "tp4_hit": true,
+    "last_processed_candle": 1796263380000,
+    "exit_reason": "TP4",
+    "exit_time": "2026-12-03T02:11:01.620610+00:00"
   },
   {
     "id": "bitget|ANT/USDT:USDT|1796260500000|LONG",
@@ -133,7 +135,7 @@
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263260000
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "bitget|KORU/USDT:USDT|1796261400000|LONG",
@@ -158,11 +160,11 @@
     "candle_time": 1796261400000,
     "created_at": "2026-12-03T01:51:11.011568+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "last_processed_candle": 1796263260000
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "kucoinfutures|SECZ/USDT:USDT|1796262300000|LONG",
@@ -190,7 +192,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "bitget|SKHYNIX/USDT:USDT|1796262300000|LONG",
@@ -215,10 +218,11 @@
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:48.827712+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "mexc|XAUT/USDT:USDT|1796262300000|LONG",
@@ -246,7 +250,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "bitget|XAG/USDT:USDT|1796262300000|LONG",
@@ -274,7 +279,8 @@
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
-    "tp4_hit": false
+    "tp4_hit": false,
+    "last_processed_candle": 1796263800000
   },
   {
     "id": "bitget|OPENAI/USDT:USDT|1796262300000|SHORT",
@@ -298,6 +304,147 @@
     ],
     "candle_time": 1796262300000,
     "created_at": "2026-12-03T02:01:53.743672+00:00",
+    "status": "OPEN",
+    "tp1_hit": true,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "last_processed_candle": 1796263800000
+  },
+  {
+    "id": "bitget|ARIA/USDT:USDT|1796262300000|SHORT",
+    "exchange": "bitget",
+    "symbol": "ARIA/USDT:USDT",
+    "base": "ARIA",
+    "timeframe": "15m",
+    "side": "SHORT",
+    "score": 10,
+    "volume_ratio": 4.238225127423166,
+    "entry": 0.22223,
+    "signal_live_price": 0.22254,
+    "entry_drift_risk": 0.0702777103068527,
+    "risk_reward_tp2": 2.000000000000006,
+    "sl": 0.22664107142857143,
+    "targets": [
+      0.2178189285714286,
+      0.21340785714285715,
+      0.20899678571428573,
+      0.20458571428571432
+    ],
+    "candle_time": 1796262300000,
+    "created_at": "2026-12-03T02:10:48.329395+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
+  },
+  {
+    "id": "bitget|BCH/USDT:USDT|1796262300000|LONG",
+    "exchange": "bitget",
+    "symbol": "BCH/USDT:USDT",
+    "base": "BCH",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 2.3833965212520853,
+    "entry": 216.54,
+    "signal_live_price": 216.91,
+    "entry_drift_risk": 0.24081822408182738,
+    "risk_reward_tp2": 2.0000000000000187,
+    "sl": 215.00357142857143,
+    "targets": [
+      218.07642857142855,
+      219.61285714285714,
+      221.1492857142857,
+      222.68571428571425
+    ],
+    "candle_time": 1796262300000,
+    "created_at": "2026-12-03T02:10:50.353206+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
+  },
+  {
+    "id": "kucoinfutures|WLFI/USDT:USDT|1796262300000|SHORT",
+    "exchange": "kucoinfutures",
+    "symbol": "WLFI/USDT:USDT",
+    "base": "WLFI",
+    "timeframe": "15m",
+    "side": "SHORT",
+    "score": 10,
+    "volume_ratio": 1.4728331337805607,
+    "entry": 0.01286,
+    "signal_live_price": 0.01285,
+    "entry_drift_risk": 0.04444444444444273,
+    "risk_reward_tp2": 2.0000000000000075,
+    "sl": 0.013085,
+    "targets": [
+      0.012635,
+      0.01241,
+      0.012185,
+      0.011959999999999998
+    ],
+    "candle_time": 1796262300000,
+    "created_at": "2026-12-03T02:10:52.636277+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
+  },
+  {
+    "id": "kucoinfutures|RAVE/USDT:USDT|1796262300000|LONG",
+    "exchange": "kucoinfutures",
+    "symbol": "RAVE/USDT:USDT",
+    "base": "RAVE",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 1.257523111818348,
+    "entry": 0.12322,
+    "signal_live_price": 0.12362,
+    "entry_drift_risk": 0.19943019943019905,
+    "risk_reward_tp2": 2.0,
+    "sl": 0.12121428571428572,
+    "targets": [
+      0.12522571428571427,
+      0.12723142857142855,
+      0.12923714285714283,
+      0.13124285714285713
+    ],
+    "candle_time": 1796262300000,
+    "created_at": "2026-12-03T02:10:54.676254+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false
+  },
+  {
+    "id": "bitget|CT/USDT:USDT|1796262300000|LONG",
+    "exchange": "bitget",
+    "symbol": "CT/USDT:USDT",
+    "base": "CT",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 8,
+    "volume_ratio": 5.244130600790817,
+    "entry": 0.13884,
+    "signal_live_price": 0.13916,
+    "entry_drift_risk": 0.16249546608633428,
+    "risk_reward_tp2": 2.000000000000014,
+    "sl": 0.1368707142857143,
+    "targets": [
+      0.1408092857142857,
+      0.14277857142857142,
+      0.14474785714285715,
+      0.14671714285714285
+    ],
+    "candle_time": 1796262300000,
+    "created_at": "2026-12-03T02:10:56.260199+00:00",
     "status": "OPEN",
     "tp1_hit": false,
     "tp2_hit": false,
