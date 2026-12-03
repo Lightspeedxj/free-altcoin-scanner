@@ -1,88 +1,122 @@
 
 import os
-import time
 import json
-import requests
+import time
+from datetime import datetime, timezone, timedelta
+
 import ccxt
 import pandas as pd
+import requests
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-from datetime import datetime, timezone, timedelta
 
+
+# ---------- SETTINGS ----------
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
-EXCHANGES = ["binanceusdm", "bybit", "okx", "bitget", "kucoinfutures"]
-FILE = "active_trades.json"
+EXCHANGE_ID = "binanceusdm"
+TRADE_FILE = "active_trades.json"
 
-MAX_PER_SCAN = 3
-MAX_PER_DAY = 10
-COOLDOWN_HOURS = 6
-MIN_VOLUME_RATIO = 1.5
+MIN_SCORE = 8                 # Only scores above 7/10
+MIN_VOLUME_RATIO = 1.2
+MAX_PER_SCAN = 5
+MAX_PER_DAY = 20
+MAX_PAIRS = 25
+COOLDOWN_HOURS = 4
+
+TIMEFRAME = "15m"
+CONFIRM_TIMEFRAME = "1h"
 
 
+# ---------- TRADE HISTORY ----------
 def load_trades():
-    if not os.path.exists(FILE):
+    if not os.path.exists(TRADE_FILE):
         return []
+
     try:
-        with open(FILE, "r") as f:
-            return json.load(f)
+        with open(TRADE_FILE, "r") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
     except Exception:
         return []
 
 
 def save_trades(trades):
-    with open(FILE, "w") as f:
+    with open(TRADE_FILE, "w") as f:
         json.dump(trades, f, indent=2)
 
 
+# ---------- INDICATORS ----------
 def indicators(df):
-    c = df["close"]
-    v = df["volume"]
+    close = df["close"]
+    volume = df["volume"]
 
-    ema20 = c.ewm(span=20).mean()
-    ema50 = c.ewm(span=50).mean()
+    ema20 = close.ewm(span=20, adjust=False).mean()
+    ema50 = close.ewm(span=50, adjust=False).mean()
 
-    delta = c.diff()
+    delta = close.diff()
     gain = delta.clip(lower=0).rolling(14).mean()
     loss = -delta.clip(upper=0).rolling(14).mean()
-    rsi = 100 - 100 / (1 + gain / loss.replace(0, 0.000001))
+    rs = gain / loss.replace(0, 0.000001)
+    rsi = 100 - (100 / (1 + rs))
 
-    macd = c.ewm(span=12).mean() - c.ewm(span=26).mean()
-    macd_signal = macd.ewm(span=9).mean()
+    macd = (
+        close.ewm(span=12, adjust=False).mean()
+        - close.ewm(span=26, adjust=False).mean()
+    )
+    macd_signal = macd.ewm(span=9, adjust=False).mean()
+    avg_volume = volume.rolling(20).mean()
 
+    # Last CLOSED candle; ignore currently forming candle.
     i = len(df) - 2
-    avg_volume = v.rolling(20).mean()
+
+    values = [
+        close.iloc[i], ema20.iloc[i], ema50.iloc[i],
+        rsi.iloc[i], macd.iloc[i], macd_signal.iloc[i],
+        volume.iloc[i], avg_volume.iloc[i]
+    ]
+
+    if any(pd.isna(x) for x in values):
+        return None
 
     return {
-        "close": float(c.iloc[i]),
+        "close": float(close.iloc[i]),
         "ema20": float(ema20.iloc[i]),
         "ema50": float(ema50.iloc[i]),
         "rsi": float(rsi.iloc[i]),
         "macd": float(macd.iloc[i]),
         "macd_signal": float(macd_signal.iloc[i]),
-        "volume": float(v.iloc[i]),
+        "volume": float(volume.iloc[i]),
         "avg_volume": float(avg_volume.iloc[i]),
-        "candle_time": int(df["time"].iloc[i])
+        "candle_time": int(df["timestamp"].iloc[i])
     }
 
 
-def get_signal(df1h, df4h):
-    a = indicators(df1h)
-    b = indicators(df4h)
+# ---------- SIGNAL SCORING ----------
+def get_signal(df15m, df1h):
+    a = indicators(df15m)
+    b = indicators(df1h)
+
+    if a is None or b is None:
+        return None
 
     if a["avg_volume"] <= 0:
         return None
 
     volume_ratio = a["volume"] / a["avg_volume"]
 
+    # Hard volume filter
+    if volume_ratio < MIN_VOLUME_RATIO:
+        return None
+
     long_conditions = [
         a["close"] > a["ema20"],
         a["ema20"] > a["ema50"],
         a["macd"] > a["macd_signal"],
-        50 < a["rsi"] < 70,
+        50 < a["rsi"] < 72,
         volume_ratio >= MIN_VOLUME_RATIO
     ]
 
@@ -90,9 +124,12 @@ def get_signal(df1h, df4h):
         a["close"] < a["ema20"],
         a["ema20"] < a["ema50"],
         a["macd"] < a["macd_signal"],
-        30 < a["rsi"] < 50,
+        28 < a["rsi"] < 50,
         volume_ratio >= MIN_VOLUME_RATIO
     ]
+
+    long_score = sum(long_conditions) * 2
+    short_score = sum(short_conditions) * 2
 
     long_trend = (
         b["close"] > b["ema20"]
@@ -104,80 +141,83 @@ def get_signal(df1h, df4h):
         and b["ema20"] < b["ema50"]
     )
 
-    if all(long_conditions) and long_trend:
-        return "LONG", 10, volume_ratio, a
+    if long_score >= MIN_SCORE and long_score > short_score:
+        return {
+            "side": "LONG",
+            "score": long_score,
+            "volume_ratio": volume_ratio,
+            "info": a,
+            "trend_confirmed": long_trend
+        }
 
-    if all(short_conditions) and short_trend:
-        return "SHORT", 10, volume_ratio, a
+    if short_score >= MIN_SCORE and short_score > long_score:
+        return {
+            "side": "SHORT",
+            "score": short_score,
+            "volume_ratio": volume_ratio,
+            "info": a,
+            "trend_confirmed": short_trend
+        }
 
     return None
 
 
+# ---------- ENTRY / SL / TARGETS ----------
 def get_levels(df, side):
-    i = len(df) - 2
-    entry = float(df["close"].iloc[i])
-    previous = df["close"].shift(1)
+    previous_close = df["close"].shift(1)
 
-    tr = pd.concat([
+    true_range = pd.concat([
         df["high"] - df["low"],
-        (df["high"] - previous).abs(),
-        (df["low"] - previous).abs()
+        (df["high"] - previous_close).abs(),
+        (df["low"] - previous_close).abs()
     ], axis=1).max(axis=1)
 
-    atr = float(tr.rolling(14).mean().iloc[i])
+    atr = true_range.rolling(14).mean().iloc[-2]
+    entry = float(df["close"].iloc[-2])
 
     if pd.isna(atr) or atr <= 0:
         return None
 
-    risk = atr * 1.5
+    risk = float(atr) * 1.5
 
     if side == "LONG":
         sl = entry - risk
-        targets = [entry + risk * n for n in range(1, 5)]
+        targets = [entry + risk * n for n in (1, 2, 3, 4)]
     else:
         sl = entry + risk
-        targets = [entry - risk * n for n in range(1, 5)]
+        targets = [entry - risk * n for n in (1, 2, 3, 4)]
 
     return entry, sl, targets
 
 
+# ---------- CHART ----------
 def create_chart(df, trade, path):
-    data = df.tail(45).copy().reset_index(drop=True)
+    data = df.tail(45).reset_index(drop=True)
 
-    fig, (ax, volume_ax) = plt.subplots(
-        2, 1,
-        figsize=(13, 8),
-        sharex=True,
+    fig, (ax, vol_ax) = plt.subplots(
+        2, 1, figsize=(13, 8), sharex=True,
         gridspec_kw={"height_ratios": [4, 1]}
     )
 
     fig.patch.set_facecolor("#0b111a")
     ax.set_facecolor("#0b111a")
-    volume_ax.set_facecolor("#0b111a")
+    vol_ax.set_facecolor("#0b111a")
 
     for i, row in data.iterrows():
-        bullish = row["close"] >= row["open"]
-        color = "#00d68f" if bullish else "#ff5364"
+        up = row["close"] >= row["open"]
+        color = "#00d68f" if up else "#ff5364"
 
-        ax.vlines(
-            i, row["low"], row["high"],
-            color=color, linewidth=1.2
-        )
+        ax.vlines(i, row["low"], row["high"], color=color, linewidth=1.2)
 
         bottom = min(row["open"], row["close"])
-        height = max(abs(row["close"] - row["open"]), 0.00000001)
+        height = max(abs(row["close"] - row["open"]), 1e-10)
 
         ax.add_patch(patches.Rectangle(
-            (i - 0.3, bottom),
-            0.6, height,
-            facecolor=color,
-            edgecolor=color
+            (i - 0.3, bottom), 0.6, height,
+            facecolor=color, edgecolor=color
         ))
 
-        volume_ax.bar(
-            i, row["volume"],
-            color=color, width=0.6
-        )
+        vol_ax.bar(i, row["volume"], color=color, width=0.6)
 
     levels = [
         ("ENTRY", trade["entry"], "#ffffff"),
@@ -189,71 +229,58 @@ def create_chart(df, trade, path):
     ]
 
     for label, price, color in levels:
-        ax.axhline(
-            price, color=color,
-            linestyle="--", linewidth=1.1, alpha=0.9
-        )
+        ax.axhline(price, color=color, linestyle="--", linewidth=1)
         ax.text(
-            1.005, price, f" {label} {price:.8g}",
+            1.005, price, f"{label} {price:.8g}",
             transform=ax.get_yaxis_transform(),
-            color=color, fontsize=8,
-            va="center"
+            color=color, fontsize=8, va="center"
         )
 
-    direction_color = (
-        "#00d68f" if trade["side"] == "LONG" else "#ff5364"
-    )
+    side_color = "#00d68f" if trade["side"] == "LONG" else "#ff5364"
 
     fig.suptitle(
-        f"{trade['symbol']} / 4H     {trade['side']} SIGNAL",
-        color=direction_color,
-        fontsize=17,
-        fontweight="bold"
+        f"{trade['symbol']}  |  BINANCE FUTURES  |  {trade['side']}",
+        color=side_color, fontsize=15, fontweight="bold"
     )
 
     ax.set_title(
-        f"{trade['exchange'].upper()}  |  SCORE {trade['score']}/10",
-        color="white",
-        fontsize=10
+        f"15M ENTRY + 1H CONFIRMATION | SCORE {trade['score']}/10",
+        color="white", fontsize=10
     )
 
     ax.grid(alpha=0.12, color="white")
     ax.tick_params(colors="#aab4c3", labelsize=8)
-    volume_ax.tick_params(colors="#aab4c3", labelsize=8)
+    vol_ax.tick_params(colors="#aab4c3", labelsize=8)
 
-    for axis in [ax, volume_ax]:
+    for axis in (ax, vol_ax):
         for spine in axis.spines.values():
             spine.set_color("#283444")
 
     plt.subplots_adjust(
-        left=0.08, right=0.76,
-        top=0.88, bottom=0.10,
-        hspace=0.08
+        left=0.08, right=0.76, top=0.88, bottom=0.10, hspace=0.08
     )
 
-    fig.savefig(
-        path,
-        dpi=150,
-        facecolor=fig.get_facecolor()
-    )
+    fig.savefig(path, dpi=140, facecolor=fig.get_facecolor())
     plt.close(fig)
 
 
+# ---------- TELEGRAM ----------
 def send_signal(trade, chart_path):
+    trend = "Aligned" if trade["trend_confirmed"] else "Not aligned"
+
     caption = (
-        f"💎 {trade['symbol']} | 1H + 4H\n"
-        f"🔥 CONFIRMED {trade['side']}\n"
-        f"Score: {trade['score']}/10\n"
-        f"Exchange: {trade['exchange'].upper()}\n"
+        f"💎 BINANCE FUTURES SIGNAL\n"
+        f"{trade['symbol']} | 15M + 1H\n"
+        f"🔥 {trade['side']} | Score {trade['score']}/10\n"
+        f"1H trend: {trend}\n"
         f"Volume: {trade['volume_ratio']:.2f}x\n\n"
         f"Entry: {trade['entry']:.8g}\n"
-        f"SL: {trade['sl']:.8g}\n"
-        f"Risk: {abs(trade['entry']-trade['sl'])/trade['entry']*100:.2f}%\n\n"
+        f"SL: {trade['sl']:.8g}\n\n"
         f"TP1: {trade['targets'][0]:.8g} (30%)\n"
         f"TP2: {trade['targets'][1]:.8g} (30%)\n"
         f"TP3: {trade['targets'][2]:.8g} (20%)\n"
         f"TP4: {trade['targets'][3]:.8g} (20%)\n\n"
-        "⚠️ Alert only. No orders are placed."
+        f"⚠️ Signal only. No orders are placed."
     )
 
     url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
@@ -269,11 +296,11 @@ def send_signal(trade, chart_path):
     response.raise_for_status()
 
     if not response.json().get("ok"):
-        raise RuntimeError("Telegram did not accept chart image")
+        raise RuntimeError("Telegram rejected photo")
 
 
+# ---------- LIMITS / DUPLICATES ----------
 def allowed(base, trades, now):
-    today = now.date()
     daily_count = 0
 
     for trade in trades:
@@ -288,7 +315,7 @@ def allowed(base, trades, now):
 
             stamp = stamp.astimezone(timezone.utc)
 
-            if stamp.date() == today:
+            if stamp.date() == now.date():
                 daily_count += 1
 
             if trade.get("base", "").upper() == base:
@@ -301,116 +328,123 @@ def allowed(base, trades, now):
     return daily_count < MAX_PER_DAY, daily_count
 
 
-def scan():
-    trades = load_trades()
-    now = datetime.now(timezone.utc)
-    candidates = []
+# ---------- BINANCE FUTURES MARKETS ----------
+def get_top_symbols(exchange):
+    markets = exchange.load_markets()
 
-    for name in EXCHANGES:
-        try:
-            exchange_class = getattr(ccxt, name)
-            exchange = exchange_class({
-                "enableRateLimit": True,
-                "timeout": 20000,
-                "options": {"defaultType": "swap"}
-            })
+    eligible = [
+        symbol for symbol, market in markets.items()
+        if market.get("active", True)
+        and market.get("swap") is True
+        and market.get("linear") is True
+        and market.get("settle") == "USDT"
+    ]
 
-            markets = exchange.load_markets()
+    tickers = exchange.fetch_tickers()
 
-            futures = [
-                (symbol, market)
-                for symbol, market in markets.items()
-                if market.get("active", True)
-                and market.get("swap") is True
-                and market.get("linear") is True
-                and market.get("settle") == "USDT"
-            ]
-
-            print(name, "eligible futures:", len(futures))
-
-            for symbol, market in futures:
-                try:
-                    candles1h = exchange.fetch_ohlcv(
-                        symbol, "1h", limit=100
-                    )
-                    candles4h = exchange.fetch_ohlcv(
-                        symbol, "4h", limit=100
-                    )
-
-                    if len(candles1h) < 60 or len(candles4h) < 60:
-                        continue
-
-                    df1h = pd.DataFrame(candles1h, columns=[
-                        "time", "open", "high",
-                        "low", "close", "volume"
-                    ])
-
-                    df4h = pd.DataFrame(candles4h, columns=[
-                        "time", "open", "high",
-                        "low", "close", "volume"
-                    ])
-
-                    result = get_signal(df1h, df4h)
-                    if not result:
-                        continue
-
-                    side, score, volume_ratio, info = result
-                    base = market.get("base", "").upper()
-
-                    if not base:
-                        continue
-
-                    trade_id = (
-                        f"{name}|{symbol}|1h|"
-                        f"{info['candle_time']}|{side}"
-                    )
-
-                    if any(t.get("id") == trade_id for t in trades):
-                        continue
-
-                    levels = get_levels(df1h, side)
-                    if not levels:
-                        continue
-
-                    entry, sl, targets = levels
-
-                    candidates.append({
-                        "id": trade_id,
-                        "exchange": name,
-                        "symbol": symbol,
-                        "base": base,
-                        "timeframe": "1h",
-                        "side": side,
-                        "score": score,
-                        "volume_ratio": volume_ratio,
-                        "entry": entry,
-                        "sl": sl,
-                        "targets": targets,
-                        "candle_time": info["candle_time"],
-                        "chart_data": df4h.tail(45).to_dict("records")
-                    })
-
-                except Exception as error:
-                    print("Pair error:", symbol, str(error)[:120])
-
-        except Exception as error:
-            print("Exchange error:", name, str(error)[:200])
-
-    candidates.sort(
-        key=lambda x: x["volume_ratio"],
+    eligible.sort(
+        key=lambda symbol: (
+            (tickers.get(symbol) or {}).get("quoteVolume") or 0
+        ),
         reverse=True
     )
 
-    sent_count = 0
+    return eligible[:MAX_PAIRS]
+
+
+# ---------- MAIN SCANNER ----------
+def scan():
+    trades = load_trades()
+    candidates = []
+
+    exchange = ccxt.binanceusdm({
+        "enableRateLimit": True,
+        "timeout": 25000
+    })
+
+    try:
+        symbols = get_top_symbols(exchange)
+        print("Binance USDT-M futures selected:", len(symbols))
+
+        for symbol in symbols:
+            try:
+                raw15 = exchange.fetch_ohlcv(symbol, "15m", limit=100)
+                raw1h = exchange.fetch_ohlcv(symbol, "1h", limit=100)
+
+                if len(raw15) < 60 or len(raw1h) < 60:
+                    continue
+
+                columns = [
+                    "timestamp", "open", "high", "low", "close", "volume"
+                ]
+
+                df15 = pd.DataFrame(raw15, columns=columns)
+                df1h = pd.DataFrame(raw1h, columns=columns)
+
+                result = get_signal(df15, df1h)
+                if not result:
+                    continue
+
+                side = result["side"]
+                score = result["score"]
+                info = result["info"]
+
+                base = symbol.split("/")[0].upper()
+                candle_time = info["candle_time"]
+
+                trade_id = f"binanceusdm|{symbol}|15m|{candle_time}|{side}"
+
+                if any(t.get("id") == trade_id for t in trades):
+                    continue
+
+                levels = get_levels(df15, side)
+                if not levels:
+                    continue
+
+                entry, sl, targets = levels
+
+                candidates.append({
+                    "id": trade_id,
+                    "exchange": EXCHANGE_ID,
+                    "symbol": symbol,
+                    "base": base,
+                    "timeframe": "15m",
+                    "side": side,
+                    "score": score,
+                    "volume_ratio": result["volume_ratio"],
+                    "trend_confirmed": result["trend_confirmed"],
+                    "entry": entry,
+                    "sl": sl,
+                    "targets": targets,
+                    "candle_time": candle_time,
+                    "chart_data": df15.tail(45).to_dict("records")
+                })
+
+            except Exception as error:
+                print("Pair error:", symbol, str(error)[:150])
+
+            time.sleep(0.15)
+
+    finally:
+        exchange.close()
+
+    candidates.sort(
+        key=lambda x: (
+            x["trend_confirmed"],
+            x["score"],
+            x["volume_ratio"]
+        ),
+        reverse=True
+    )
+
+    sent = 0
 
     for candidate in candidates:
-        if sent_count >= MAX_PER_SCAN:
+        if sent >= MAX_PER_SCAN:
             break
 
         now = datetime.now(timezone.utc)
-        ok, daily_count = allowed(
-            candidate["base"], trades, now
-        )
+        ok, daily_count = allowed(candidate["base"], trades, now)
 
         if not ok or daily_count >= MAX_PER_DAY:
             continue
@@ -427,7 +461,7 @@ def scan():
             "status": "OPEN"
         }
 
-        chart_path = f"/tmp/{trade['base']}_{trade['timeframe']}.png"
+        chart_path = f"/tmp/{trade['base']}_15m.png"
 
         try:
             create_chart(chart_df, trade, chart_path)
@@ -436,23 +470,21 @@ def scan():
             trades.append(trade)
             save_trades(trades)
 
-            sent_count += 1
-            print("Chart signal sent:", trade["symbol"])
-
-            time.sleep(1)
+            sent += 1
+            print("Signal sent:", trade["symbol"], trade["side"], trade["score"])
 
         except Exception as error:
-            print("Signal delivery error:", str(error)[:200])
+            print("Signal send error:", str(error)[:200])
 
         finally:
             if os.path.exists(chart_path):
                 os.remove(chart_path)
 
     print(
-        "Chart scanner complete. Candidates:",
+        "Binance scanner complete | Candidates:",
         len(candidates),
-        "New alerts:",
-        sent_count
+        "| Alerts sent:",
+        sent
     )
 
 
