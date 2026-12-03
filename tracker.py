@@ -15,6 +15,16 @@ TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 FILE = "active_trades.json"
 
+EXCHANGE_IDS = [
+    "bitget",
+    "kucoinfutures",
+    "bybit",
+    "okx",
+    "gateio",
+    "binanceusdm",
+    "mexc"
+]
+
 
 def load_trades():
     if not os.path.exists(FILE):
@@ -28,40 +38,57 @@ def load_trades():
 
 
 def save_trades(trades):
-    with open(FILE, "w") as f:
+    temp_file = FILE + ".tmp"
+    with open(temp_file, "w") as f:
         json.dump(trades, f, indent=2)
+    os.replace(temp_file, FILE)
 
 
 def send_message(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    r = requests.post(
+    response = requests.post(
         url,
         data={"chat_id": CHAT_ID, "text": message},
         timeout=30
     )
-    r.raise_for_status()
-    if not r.json().get("ok"):
+    response.raise_for_status()
+    if not response.json().get("ok"):
         raise RuntimeError("Telegram message failed")
 
 
 def send_photo(path, caption):
     url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
     with open(path, "rb") as photo:
-        r = requests.post(
+        response = requests.post(
             url,
             data={"chat_id": CHAT_ID, "caption": caption},
             files={"photo": photo},
             timeout=45
         )
-    r.raise_for_status()
-    if not r.json().get("ok"):
+    response.raise_for_status()
+    if not response.json().get("ok"):
         raise RuntimeError("Telegram photo failed")
 
 
-def make_final_chart(exchange, trade, path):
+def make_exchange(exchange_id):
+    exchange_class = getattr(ccxt, exchange_id, None)
+    if exchange_class is None:
+        raise RuntimeError(f"CCXT exchange unavailable: {exchange_id}")
+
+    return exchange_class({
+        "enableRateLimit": True,
+        "timeout": 20000,
+        "options": {"defaultType": "swap"}
+    })
+
+
+def create_final_chart(exchange, trade, path):
     candles = exchange.fetch_ohlcv(
         trade["symbol"], "15m", limit=60
     )
+
+    if not candles:
+        raise RuntimeError("No chart candles returned")
 
     df = pd.DataFrame(
         candles,
@@ -84,7 +111,7 @@ def make_final_chart(exchange, trade, path):
             else "#ff5364"
         )
 
-        ax.vlines(i, row["low"], row["high"], color=color, linewidth=1)
+        ax.vlines(i, row["low"], row["high"], color=color, linewidth=1.1)
 
         bottom = min(row["open"], row["close"])
         height = max(abs(row["close"] - row["open"]), 1e-10)
@@ -97,12 +124,12 @@ def make_final_chart(exchange, trade, path):
         vol_ax.bar(i, row["volume"], color=color, width=0.6)
 
     levels = [
-        ("ENTRY", trade["entry"], "#ffffff"),
-        ("SL", trade["sl"], "#ff5364"),
-        ("TP1", trade["targets"][0], "#00d68f"),
-        ("TP2", trade["targets"][1], "#00d68f"),
-        ("TP3", trade["targets"][2], "#00d68f"),
-        ("TP4", trade["targets"][3], "#ffd166")
+        ("ENTRY", float(trade["entry"]), "#ffffff"),
+        ("SL", float(trade["sl"]), "#ff5364"),
+        ("TP1", float(trade["targets"][0]), "#00d68f"),
+        ("TP2", float(trade["targets"][1]), "#00d68f"),
+        ("TP3", float(trade["targets"][2]), "#00d68f"),
+        ("TP4", float(trade["targets"][3]), "#ffd166")
     ]
 
     for label, price, color in levels:
@@ -114,7 +141,7 @@ def make_final_chart(exchange, trade, path):
         )
 
     ax.set_title(
-        f"{trade['symbol']} | BINANCE FUTURES | TP4 COMPLETE",
+        f"{trade['symbol']} | {trade['exchange'].upper()} | TP4 COMPLETE",
         color="#00d68f", fontsize=14, fontweight="bold"
     )
 
@@ -134,160 +161,179 @@ def make_final_chart(exchange, trade, path):
     plt.close(fig)
 
 
+def check_one_trade(exchange, trade):
+    side = trade["side"]
+    entry = float(trade["entry"])
+    sl = float(trade["sl"])
+    targets = [float(x) for x in trade["targets"]]
+
+    created = datetime.fromisoformat(trade["created_at"])
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+
+    since = int(created.timestamp() * 1000)
+
+    # Process candles after signal creation. Fetch up to 1000
+    # one-minute candles; GitHub schedule gaps can exceed this.
+    candles = exchange.fetch_ohlcv(
+        trade["symbol"],
+        "1m",
+        since=since,
+        limit=1000
+    )
+
+    last_processed = int(trade.get("last_processed_candle", 0))
+    changed = False
+
+    for candle in candles:
+        candle_time, open_price, high, low, close, volume = candle
+
+        if candle_time <= last_processed:
+            continue
+
+        # Ignore candle that was still forming at fetch time.
+        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+        if candle_time + 60000 > now_ms:
+            continue
+
+        # Conservative rule: if SL and a target occur in
+        # the same candle, treat SL as first.
+        if side == "LONG":
+            if low <= sl:
+                trade["status"] = "STOP_LOSS"
+                trade["exit_reason"] = "SL"
+                trade["exit_time"] = datetime.now(timezone.utc).isoformat()
+                trade["last_processed_candle"] = candle_time
+                send_message(
+                    f"❌ STOP LOSS HIT\n"
+                    f"{trade['symbol']} | {trade['exchange'].upper()}\n"
+                    f"Side: LONG\nEntry: {entry:.8g}\nSL: {sl:.8g}"
+                )
+                return True
+
+            for i, target in enumerate(targets, start=1):
+                key = f"tp{i}_hit"
+                if not trade.get(key, False) and high >= target:
+                    trade[key] = True
+                    send_message(
+                        f"🎯 TP{i} HIT\n"
+                        f"{trade['symbol']} | {trade['exchange'].upper()}\n"
+                        f"Side: LONG\nTarget: {target:.8g}"
+                    )
+                    changed = True
+
+        else:
+            if high >= sl:
+                trade["status"] = "STOP_LOSS"
+                trade["exit_reason"] = "SL"
+                trade["exit_time"] = datetime.now(timezone.utc).isoformat()
+                trade["last_processed_candle"] = candle_time
+                send_message(
+                    f"❌ STOP LOSS HIT\n"
+                    f"{trade['symbol']} | {trade['exchange'].upper()}\n"
+                    f"Side: SHORT\nEntry: {entry:.8g}\nSL: {sl:.8g}"
+                )
+                return True
+
+            for i, target in enumerate(targets, start=1):
+                key = f"tp{i}_hit"
+                if not trade.get(key, False) and low <= target:
+                    trade[key] = True
+                    send_message(
+                        f"🎯 TP{i} HIT\n"
+                        f"{trade['symbol']} | {trade['exchange'].upper()}\n"
+                        f"Side: SHORT\nTarget: {target:.8g}"
+                    )
+                    changed = True
+
+        trade["last_processed_candle"] = candle_time
+        changed = True
+
+        if all(trade.get(f"tp{i}_hit", False) for i in range(1, 5)):
+            trade["status"] = "TP4_COMPLETE"
+            trade["exit_reason"] = "TP4"
+            trade["exit_time"] = datetime.now(timezone.utc).isoformat()
+
+            chart_path = (
+                f"/tmp/final_{trade['exchange']}_{trade['base']}.png"
+            )
+
+            try:
+                create_final_chart(exchange, trade, chart_path)
+
+                caption = (
+                    f"🏆 ALL TARGETS HIT — TP4 COMPLETE\n"
+                    f"{trade['symbol']} | {trade['exchange'].upper()}\n"
+                    f"Side: {side}\n"
+                    f"Entry: {entry:.8g}\n"
+                    f"TP1: {targets[0]:.8g} ✅\n"
+                    f"TP2: {targets[1]:.8g} ✅\n"
+                    f"TP3: {targets[2]:.8g} ✅\n"
+                    f"TP4: {targets[3]:.8g} ✅"
+                )
+
+                send_photo(chart_path, caption)
+
+            except Exception as error:
+                print("Final chart error:", str(error)[:150])
+                send_message(
+                    f"🏆 TP4 COMPLETE: {trade['symbol']}\n"
+                    f"{trade['exchange'].upper()}\n"
+                    "Final chart could not be delivered."
+                )
+
+            finally:
+                if os.path.exists(chart_path):
+                    os.remove(chart_path)
+
+            return True
+
+    return changed
+
+
 def check_trades():
     trades = load_trades()
     changed = False
 
-    exchange = ccxt.binanceusdm({
-        "enableRateLimit": True,
-        "timeout": 25000
-    })
+    for trade in trades:
+        if trade.get("status") != "OPEN":
+            continue
 
-    try:
-        for trade in trades:
-            if trade.get("status") != "OPEN":
-                continue
+        exchange_id = trade.get("exchange")
+        if exchange_id not in EXCHANGE_IDS:
+            print("Unsupported exchange in trade:", exchange_id)
+            continue
 
-            if trade.get("exchange") != "binanceusdm":
-                continue
+        exchange = None
 
-            try:
-                now = datetime.now(timezone.utc)
+        try:
+            exchange = make_exchange(exchange_id)
+            exchange.load_markets()
 
-                last_checked = trade.get("last_checked")
-                if last_checked:
-                    since = int(last_checked * 1000)
-                else:
-                    created = datetime.fromisoformat(
-                        trade["created_at"]
-                    )
-                    if created.tzinfo is None:
-                        created = created.replace(tzinfo=timezone.utc)
-                    since = int(created.timestamp() * 1000)
-
-                candles = exchange.fetch_ohlcv(
-                    trade["symbol"],
-                    "1m",
-                    since=since,
-                    limit=1000
-                )
-
-                if not candles:
-                    trade["last_checked"] = now.timestamp()
-                    changed = True
-                    continue
-
-                side = trade["side"]
-                entry = float(trade["entry"])
-                sl = float(trade["sl"])
-                targets = [float(x) for x in trade["targets"]]
-
-                stop_hit = False
-                newly_hit = []
-
-                # Process candles chronologically.
-                # If SL and a target are both crossed in the
-                # same candle, conservatively assume SL first.
-                for candle in candles:
-                    candle_time, open_price, high, low, close, volume = candle
-
-                    if side == "LONG":
-                        if low <= sl:
-                            stop_hit = True
-                            break
-
-                        for i, target in enumerate(targets):
-                            key = f"tp{i+1}_hit"
-                            if high >= target and not trade.get(key, False):
-                                trade[key] = True
-                                newly_hit.append(i + 1)
-
-                    else:
-                        if high >= sl:
-                            stop_hit = True
-                            break
-
-                        for i, target in enumerate(targets):
-                            key = f"tp{i+1}_hit"
-                            if low <= target and not trade.get(key, False):
-                                trade[key] = True
-                                newly_hit.append(i + 1)
-
-                if stop_hit:
-                    trade["status"] = "STOP_LOSS"
-                    trade["last_checked"] = now.timestamp()
-
-                    send_message(
-                        f"❌ STOP LOSS HIT\n"
-                        f"{trade['symbol']} | {side}\n"
-                        f"Entry: {entry:.8g}\n"
-                        f"SL: {sl:.8g}\n"
-                        f"Binance Futures"
-                    )
-
-                    changed = True
-                    continue
-
-                for target_number in sorted(set(newly_hit)):
-                    target = targets[target_number - 1]
-
-                    send_message(
-                        f"🎯 TP{target_number} HIT\n"
-                        f"{trade['symbol']} | {side}\n"
-                        f"Target: {target:.8g}\n"
-                        f"Binance Futures"
-                    )
-
-                if all(trade.get(f"tp{i}_hit", False) for i in range(1, 5)):
-                    trade["status"] = "TP4_COMPLETE"
-                    trade["last_checked"] = now.timestamp()
-
-                    chart_path = f"/tmp/final_{trade['base']}.png"
-
-                    try:
-                        make_final_chart(exchange, trade, chart_path)
-
-                        caption = (
-                            f"🏆 ALL TARGETS HIT — TP4 COMPLETE\n"
-                            f"{trade['symbol']} | {side}\n"
-                            f"Entry: {entry:.8g}\n"
-                            f"TP1: {targets[0]:.8g} ✅\n"
-                            f"TP2: {targets[1]:.8g} ✅\n"
-                            f"TP3: {targets[2]:.8g} ✅\n"
-                            f"TP4: {targets[3]:.8g} ✅\n\n"
-                            f"Binance Futures | Final chart"
-                        )
-
-                        send_photo(chart_path, caption)
-
-                    except Exception as error:
-                        print("Final chart error:", str(error)[:150])
-                        send_message(
-                            f"🏆 TP4 COMPLETE: {trade['symbol']}\n"
-                            "Final chart could not be delivered."
-                        )
-
-                    finally:
-                        if os.path.exists(chart_path):
-                            os.remove(chart_path)
-
-                trade["last_checked"] = now.timestamp()
+            if check_one_trade(exchange, trade):
                 changed = True
 
-                time.sleep(0.2)
+        except Exception as error:
+            print(
+                "Tracking error:",
+                exchange_id,
+                trade.get("symbol"),
+                str(error)[:180]
+            )
 
-            except Exception as error:
-                print(
-                    "Trade tracking error:",
-                    trade.get("symbol"),
-                    str(error)[:150]
-                )
+        finally:
+            if exchange is not None:
+                try:
+                    exchange.close()
+                except Exception:
+                    pass
 
-        if changed:
-            save_trades(trades)
+        time.sleep(0.3)
 
-    finally:
-        exchange.close()
+    if changed:
+        save_trades(trades)
+
+    print("Trade tracking finished.")
 
 
 if __name__ == "__main__":
