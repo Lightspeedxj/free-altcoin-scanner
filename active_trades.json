@@ -1641,13 +1641,16 @@
     ],
     "candle_time": 1796525100000,
     "created_at": "2026-12-06T03:14:20.553820+00:00",
-    "status": "OPEN",
+    "status": "STOP_LOSS",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 2264,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796552520000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-06T11:58:21.916883+00:00"
   },
   {
     "id": "kucoinfutures|POWER/USDT:USDT|1796525100000|LONG",
@@ -1677,7 +1680,8 @@
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 2265,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796538840000
   },
   {
     "id": "kucoinfutures|PAXG/USDT:USDT|1796525100000|LONG",
@@ -1707,7 +1711,8 @@
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 2266,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796544240000
   },
   {
     "id": "kucoinfutures|RIVER/USDT:USDT|1796525100000|SHORT",
@@ -1732,12 +1737,13 @@
     "candle_time": 1796525100000,
     "created_at": "2026-12-06T03:14:26.395325+00:00",
     "status": "OPEN",
-    "tp1_hit": false,
+    "tp1_hit": true,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
     "telegram_message_id": 2267,
-    "telegram_chat_id": "1788198947"
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796538900000
   },
   {
     "id": "mexc|CKB/USDT:USDT|1796525100000|LONG",
@@ -1761,12 +1767,105 @@
     ],
     "candle_time": 1796525100000,
     "created_at": "2026-12-06T03:14:28.609204+00:00",
+    "status": "STOP_LOSS",
+    "tp1_hit": true,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 2268,
+    "telegram_chat_id": "1788198947",
+    "last_processed_candle": 1796529540000,
+    "exit_reason": "SL",
+    "exit_time": "2026-12-06T11:58:29.341214+00:00"
+  },
+  {
+    "id": "mexc|HBAR/USDT:USDT|1796556600000|LONG",
+    "exchange": "mexc",
+    "symbol": "HBAR/USDT:USDT",
+    "base": "HBAR",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 10,
+    "volume_ratio": 1.655910739175817,
+    "entry": 0.04924,
+    "signal_live_price": 0.04923,
+    "entry_drift_risk": 0.015873015873009755,
+    "risk_reward_tp2": 2.0,
+    "sl": 0.04861,
+    "targets": [
+      0.04987,
+      0.050499999999999996,
+      0.051129999999999995,
+      0.051759999999999994
+    ],
+    "candle_time": 1796556600000,
+    "created_at": "2026-12-06T11:57:59.435291+00:00",
     "status": "OPEN",
     "tp1_hit": false,
     "tp2_hit": false,
     "tp3_hit": false,
     "tp4_hit": false,
-    "telegram_message_id": 2268,
+    "telegram_message_id": 2333,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "mexc|PEPE/USDT:USDT|1796556600000|LONG",
+    "exchange": "mexc",
+    "symbol": "PEPE/USDT:USDT",
+    "base": "PEPE",
+    "timeframe": "15m",
+    "side": "LONG",
+    "score": 8,
+    "volume_ratio": 1.8770638042010428,
+    "entry": 3.255e-06,
+    "signal_live_price": 3.2475e-06,
+    "entry_drift_risk": 0.15527950310559724,
+    "risk_reward_tp2": 2.0,
+    "sl": 3.2067e-06,
+    "targets": [
+      3.3033e-06,
+      3.3516000000000002e-06,
+      3.3999000000000003e-06,
+      3.4482e-06
+    ],
+    "candle_time": 1796556600000,
+    "created_at": "2026-12-06T11:58:01.556951+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 2334,
+    "telegram_chat_id": "1788198947"
+  },
+  {
+    "id": "kucoinfutures|MYX/USDT:USDT|1796556600000|SHORT",
+    "exchange": "kucoinfutures",
+    "symbol": "MYX/USDT:USDT",
+    "base": "MYX",
+    "timeframe": "15m",
+    "side": "SHORT",
+    "score": 8,
+    "volume_ratio": 1.3928168664105358,
+    "entry": 0.02447,
+    "signal_live_price": 0.02436,
+    "entry_drift_risk": 0.22514619883040732,
+    "risk_reward_tp2": 2.0,
+    "sl": 0.024958571428571427,
+    "targets": [
+      0.02398142857142857,
+      0.02349285714285714,
+      0.023004285714285713,
+      0.022515714285714285
+    ],
+    "candle_time": 1796556600000,
+    "created_at": "2026-12-06T11:58:03.511254+00:00",
+    "status": "OPEN",
+    "tp1_hit": false,
+    "tp2_hit": false,
+    "tp3_hit": false,
+    "tp4_hit": false,
+    "telegram_message_id": 2335,
     "telegram_chat_id": "1788198947"
   }
 ]
